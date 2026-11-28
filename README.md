@@ -40,18 +40,25 @@ rentwise-idss/
 ├── notebooks/
 │   └── 01_eda_preprocessing.ipynb   exploratory analysis of raw and clean data
 ├── scripts/
-│   └── clean_dataset.py   builds dataset/processed/ from dataset/raw/
-├── rentwise/              knowledge-based component (Task 6)
-│   ├── config.py          all tolerance bands and thresholds (initial values, tune in Task 7)
+│   ├── clean_dataset.py          builds dataset/processed/ from dataset/raw/
+│   ├── compare_price_models.py   model selection (validation) and comparison (test)
+│   ├── calibrate_parameters.py   d_max, price bands, sensitivity analysis (validation)
+│   ├── evaluate_test.py          final evaluation on the test set
+│   ├── plot_satisfaction.py      figure of the satisfaction functions
+│   └── _common.py, _renters.py   data periods, metrics, simulated renters
+├── rentwise/              the IDSS
+│   ├── config.py          all numerical parameters (validated, see results/calibration.md)
 │   ├── preferences.py     Listing and Preference data structures, criterion names
+│   ├── price.py           price assessment A1: Ridge reference + KNN comparables
 │   ├── fit.py             satisfaction functions, Weighted Sum Model, veto
-│   ├── price.py           PriceAssessment / PriceAssessor interface + placeholder assessor
 │   ├── rules.py           recommendation rules R1–R4 and their reasons
+│   ├── prognosis.py       consequences of each option for the renter (U1–U3)
 │   ├── assess.py          assess(listing, preferences, price_assessor) entry point
 │   └── data.py            loads the clean CSV with the right dtypes
+├── results/               generated reports of the validation scripts
 ├── app/
 │   └── streamlit_app.py   Streamlit user interface (Task 8)
-├── tests/                 pytest tests of the knowledge-based component
+├── tests/                 pytest tests of the price assessment, fit, rules and prognosis
 ├── report/
 ├── README.md
 ├── data_and_tools_selection.md
