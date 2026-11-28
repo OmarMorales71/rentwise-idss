@@ -5,6 +5,7 @@ Usage (from the repository root, after scripts/clean_dataset.py):
     uv run python scripts/calibrate_parameters.py
 
 Writes  results/calibration.md
+        report/figures/gap_bands.pdf, report/figures/distance_error.pdf
 
 Every choice is made on the validation period (September-November 2019), with
 the price models fitted on the fitting set (before September 2019). The test
@@ -28,7 +29,12 @@ import math
 import numpy as np
 import pandas as pd
 
-from _common import RESULTS, VALIDATION_FROM, load_periods, md_table, write
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+from _common import RESULTS, ROOT, VALIDATION_FROM, load_periods, md_table, write
 from _renters import simulate
 from rentwise import config
 from rentwise.fit import personal_fit
@@ -82,6 +88,65 @@ def shares(classes: np.ndarray, rules: np.ndarray) -> dict:
     row = {c: float(np.mean(classes == c)) for c in ("Shortlist", "Review", "Skip")}
     row.update({r: float(np.mean(rules == r)) for r in ("R1", "R2", "R3", "R4")})
     return row
+
+
+FIGURES = ROOT / "report" / "figures"
+SERIES = "#257de0"      # single data series
+INK = "#191919"         # primary text
+INK_2 = "#666666"       # secondary text, reference lines
+GRID = "#e6e6e6"
+
+
+def _style(ax) -> None:
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(INK_2)
+    ax.tick_params(colors=INK_2, labelcolor=INK, labelsize=9)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def plot_gap_bands(gap: np.ndarray, b1: float, b2: float) -> None:
+    """Histogram of the signed gap with the calibrated price bands."""
+    lo, hi = -0.6, 1.2
+    shown = gap[(gap >= lo) & (gap <= hi)]
+    fig, ax = plt.subplots(figsize=(6.4, 3.3))
+    counts, _, _ = ax.hist(shown * 100, bins=np.arange(lo * 100, hi * 100 + 2.5, 2.5),
+                           color=SERIES, edgecolor="white", linewidth=0.6)
+    _style(ax)
+    top = counts.max() * 1.42
+    ax.set_ylim(0, top)
+    for x in (-b1, b1, b2):
+        ax.axvline(x * 100, color=INK_2, linewidth=1.2, linestyle=(0, (4, 3)))
+    for x, text in (((lo - b1) * 50, "below"), (0, "in line"),
+                    ((b1 + b2) * 50, "moderately\nabove"), ((b2 + hi) * 50, "significantly\nabove")):
+        ax.text(x, top * 0.97, text, ha="center", va="top", fontsize=9, color=INK)
+    for x, text in ((-b1, f"−{b1:.0%}"), (b1, f"+{b1:.0%}"), (b2, f"+{b2:.0%}")):
+        ax.text(x * 100 + 1.2, top * 0.76, text, ha="left", va="top", fontsize=8.5, color=INK_2)
+    ax.set_xlim(lo * 100, hi * 100)
+    ax.set_xlabel("Gap between asking rent and reference (%)", color=INK, fontsize=9.5)
+    ax.set_ylabel("Listings", color=INK, fontsize=9.5)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "gap_bands.pdf")
+    plt.close(fig)
+    print(f"gap_bands.pdf: {1 - len(shown) / len(gap):.1%} of gaps outside the plotted range")
+
+
+def plot_distance_error(mapes: list[float]) -> None:
+    """Ridge MAPE by decile of the mean distance of the comparables."""
+    fig, ax = plt.subplots(figsize=(6.4, 2.9))
+    x = np.arange(1, len(mapes) + 1)
+    ax.bar(x, np.array(mapes) * 100, width=0.72, color=SERIES, edgecolor="white", linewidth=1.2)
+    _style(ax)
+    for i in (int(np.argmin(mapes)), int(np.argmax(mapes)), len(mapes) - 1):
+        ax.text(x[i], mapes[i] * 100 + 0.4, f"{mapes[i]:.1%}", ha="center", va="bottom",
+                fontsize=8.5, color=INK)
+    ax.set_xticks(x, [str(i) for i in x])
+    ax.set_ylim(0, max(mapes) * 100 * 1.15)
+    ax.set_xlabel("Decile of the mean distance of the comparables (1 = closest)", color=INK, fontsize=9.5)
+    ax.set_ylabel("Ridge MAPE (%)", color=INK, fontsize=9.5)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "distance_error.pdf")
+    plt.close(fig)
 
 
 def main() -> None:
@@ -210,6 +275,8 @@ def main() -> None:
     for name, rows in sensitivity.items():
         out += [f"### {name}", "", md_table(rows, first="Value"), ""]
     write(OUT, out)
+    plot_gap_bands(gap, b1, b2)
+    plot_distance_error([row["Ridge MAPE"] for _, row in by_decile])
 
 
 if __name__ == "__main__":

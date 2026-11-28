@@ -1478,13 +1478,30 @@ The reference of Ridge is compared with four alternatives:
   non-linear model able to capture interactions that Ridge cannot.
 \end{itemize}
 
-The accuracy of a reference is measured on each test listing by the
-absolute error in US dollars and the absolute percentage error with respect
-to the asking rent, summarised by their mean (MAE and MAPE) and by the
-median absolute percentage error (MdAPE), and by the share of listings
-whose asking rent lies within 10\% and 25\% of the reference. The
-percentage errors match the way A1 reads the gap. The median of the signed
-gap of \Cref{eq:gap} measures the bias of the reference over time. For the
+Let $p_i$ be the asking rent of test listing $i$, $\hat{r}_i$ its reference,
+and $N$ the number of test listings. The accuracy of a reference is measured
+by the mean absolute error, the mean absolute percentage error, and the
+median absolute percentage error:
+\begin{equation}
+  \begin{aligned}
+    \text{MAE} &= \frac{1}{N} \sum_{i=1}^{N} \lvert p_i - \hat{r}_i \rvert, &
+    e_i &= \frac{\lvert p_i - \hat{r}_i \rvert}{p_i},\\
+    \text{MAPE} &= \frac{1}{N} \sum_{i=1}^{N} e_i, &
+    \text{MdAPE} &= \operatorname{median}_i \, e_i,
+  \end{aligned}
+  \label{eq:error-metrics}
+\end{equation}
+and by the share of listings whose asking rent lies within a tolerance
+$\tau$ of the reference,
+\begin{equation}
+  W_{\tau} = \frac{1}{N} \sum_{i=1}^{N} \mathbf{1}\left[ e_i \leq \tau \right],
+  \qquad \tau \in \{0.10,\, 0.25\}.
+  \label{eq:within}
+\end{equation}
+The percentage errors match the way A1 reads the gap. The bias of the
+reference over time is measured by the median of the signed gap $g_i$ of
+\Cref{eq:gap}: a positive value means that the reference under-estimates
+the asking rents. For the
 system as a whole, the validation reports the share of listings with
 sufficient evidence, the distribution of the price positions, and the
 distribution of the recommendations.
@@ -1599,10 +1616,18 @@ On the validation period, 98.3\% of the listings find ten comparable
 listings. The error of the reference does not grow steadily with their mean
 distance: by decile of $\bar{d}$, the MAPE of Ridge ranges from 16.6\% in the
 closest decile to 23.0\% in the seventh, and is 20.3\% in the furthest one.
-No distance marks a point beyond which the reference becomes unreliable, and
-the threshold is therefore set by the percentile criterion of
-\Cref{sec:calibration-criteria}: $d_{\max} = 1.69$, which leaves 4.9\% of
-the validation listings without a price judgement.
+Figure~\ref{fig:distance-error} shows that no distance marks a point beyond
+which the reference becomes unreliable, and the threshold is therefore set
+by the percentile criterion of \Cref{sec:calibration-criteria}:
+$d_{\max} = 1.69$, which leaves 4.9\% of the validation listings without a
+price judgement. The threshold lies within the last decile of the figure.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/distance_error.pdf}
+\caption{Ridge error by decile of the mean distance of the comparables.}
+\label{fig:distance-error}
+\end{figure}
 
 On the test set, 86.8\% of the listings have sufficient evidence. Of the
 rest, 0.3\% have fewer than ten comparable listings and 12.9\% have
@@ -1627,7 +1652,18 @@ Table~\ref{tab:gap-percentiles} shows the distribution of the absolute gap
 on the 34,162 validation listings with sufficient evidence. The calibrated
 bands are $b_1 = 0.16$ and $b_2 = 0.49$: a listing is in line with the
 reference if its asking rent is within 16\% of it, and significantly above
-it if it is more than 49\% above.
+it if it is more than 49\% above. Figure~\ref{fig:gap-bands} places the
+bands on the distribution of the signed gap. The distribution is centred
+slightly above zero, which reflects the temporal drift discussed below, and
+has a long right tail of listings whose asking rent is far above their
+reference; the second band isolates that tail.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/gap_bands.pdf}
+\caption{Gap between asking rent and reference, with the price bands.}
+\label{fig:gap-bands}
+\end{figure}
 
 \begin{table}[H]
 \centering
