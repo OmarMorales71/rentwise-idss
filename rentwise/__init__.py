@@ -10,8 +10,9 @@ from rentwise.assess import Assessment, assess
 from rentwise.fit import FitResult, personal_fit
 from rentwise.preferences import Listing, Preference
 from rentwise.price import PriceAssessment, PriceAssessor, RidgeKnnPriceAssessor
+from rentwise.prognosis import Prognosis, prognosis
 
 __all__ = [
     "Assessment", "assess", "FitResult", "personal_fit", "Listing", "Preference",
-    "PriceAssessment", "PriceAssessor", "RidgeKnnPriceAssessor",
+    "PriceAssessment", "PriceAssessor", "RidgeKnnPriceAssessor", "Prognosis", "prognosis",
 ]

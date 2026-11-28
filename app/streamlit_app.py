@@ -17,6 +17,7 @@ import streamlit as st  # noqa: E402
 
 from rentwise import Listing, Preference, RidgeKnnPriceAssessor, assess  # noqa: E402
 from rentwise.data import load_listings  # noqa: E402
+from rentwise.prognosis import UTILITY_NAMES  # noqa: E402
 from rentwise.preferences import (  # noqa: E402
     AMENITY_CRITERIA, NUMERIC_CRITERIA, PET_CRITERIA, criterion_label,
 )
@@ -250,5 +251,18 @@ if price.n_comparables:
                "so it need not equal the median of these comparables.")
 else:
     st.info("No comparable listings found in the dataset.")
+
+st.subheader("What each option means for you")
+st.caption("Expected consequences for financial protection (U1), opportunity preservation (U2) "
+           "and search effort (U3). The decision remains yours.")
+for option in result.prognosis.options:
+    with st.container(border=True):
+        st.markdown(f"**{option.label}**")
+        for c in option.consequences:
+            st.markdown(f"- *{UTILITY_NAMES[c.utility].capitalize()} ({c.utility})*: {c.text}")
+st.markdown("**Uncertainty behind this assessment**")
+for note in result.prognosis.uncertainty:
+    st.markdown(f"- {note}")
+st.caption(result.prognosis.scope)
 
 st.info(DATA_CAVEAT)
