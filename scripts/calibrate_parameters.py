@@ -34,7 +34,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from _common import RESULTS, ROOT, VALIDATION_FROM, load_periods, md_table, write
+from _common import (FIGURES, INK, INK_2, RESULTS, SERIES, VALIDATION_FROM, load_periods,  # noqa: E402
+                     md_table, style_axes, write)
 from _renters import simulate
 from rentwise import config
 from rentwise.fit import personal_fit
@@ -90,21 +91,6 @@ def shares(classes: np.ndarray, rules: np.ndarray) -> dict:
     return row
 
 
-FIGURES = ROOT / "report" / "figures"
-SERIES = "#257de0"      # single data series
-INK = "#191919"         # primary text
-INK_2 = "#666666"       # secondary text, reference lines
-GRID = "#e6e6e6"
-
-
-def _style(ax) -> None:
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.spines[["left", "bottom"]].set_color(INK_2)
-    ax.tick_params(colors=INK_2, labelcolor=INK, labelsize=9)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-
-
 def plot_gap_bands(gap: np.ndarray, b1: float, b2: float) -> None:
     """Histogram of the signed gap with the calibrated price bands."""
     lo, hi = -0.6, 1.2
@@ -112,7 +98,7 @@ def plot_gap_bands(gap: np.ndarray, b1: float, b2: float) -> None:
     fig, ax = plt.subplots(figsize=(6.4, 3.3))
     counts, _, _ = ax.hist(shown * 100, bins=np.arange(lo * 100, hi * 100 + 2.5, 2.5),
                            color=SERIES, edgecolor="white", linewidth=0.6)
-    _style(ax)
+    style_axes(ax)
     top = counts.max() * 1.42
     ax.set_ylim(0, top)
     for x in (-b1, b1, b2):
@@ -136,7 +122,7 @@ def plot_distance_error(mapes: list[float]) -> None:
     fig, ax = plt.subplots(figsize=(6.4, 2.9))
     x = np.arange(1, len(mapes) + 1)
     ax.bar(x, np.array(mapes) * 100, width=0.72, color=SERIES, edgecolor="white", linewidth=1.2)
-    _style(ax)
+    style_axes(ax)
     for i in (int(np.argmin(mapes)), int(np.argmax(mapes)), len(mapes) - 1):
         ax.text(x[i], mapes[i] * 100 + 0.4, f"{mapes[i]:.1%}", ha="center", va="bottom",
                 fontsize=8.5, color=INK)

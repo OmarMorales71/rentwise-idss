@@ -23,6 +23,23 @@ if str(ROOT) not in sys.path:
 from rentwise.data import load_listings  # noqa: E402
 
 RESULTS = ROOT / "results"
+FIGURES = ROOT / "report" / "figures"
+
+# Figure style shared by every chart of the report.
+SERIES = "#257de0"      # single data series
+INK = "#191919"         # primary text
+INK_2 = "#666666"       # secondary text, reference lines
+GRID = "#e6e6e6"
+
+
+def style_axes(ax) -> None:
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(INK_2)
+    ax.tick_params(colors=INK_2, labelcolor=INK, labelsize=9)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
 VALIDATION_FROM = "2019-09-01"
 TEST_FROM = "2019-12-01"
 

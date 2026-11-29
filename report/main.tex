@@ -916,9 +916,9 @@ city, state, coordinates, amenities, and source. The earliest advertisement
 is kept. This step prevents copies of one advertisement from filling the
 comparable set of the price assessment (A1), and prevents reposts from
 appearing in both the training and the test data. The script then derives
-features and writes \nolinkurl{dataset/processed/apartments_clean.csv} and
-\nolinkurl{dataset/processed/cleaning_report.md}. Running the script regenerates
-both outputs; the cleaning report should not be edited by hand.
+features and writes the prepared listings together with a cleaning report
+that records the rows removed at each step. Running the script again
+regenerates both outputs (\Cref{app:readme}).
 
 Each step serves one of the assessments of \Cref{ch:decisions}. Rows
 without price, area, bedrooms, bathrooms, or a usable location are removed
@@ -1707,6 +1707,7 @@ Calibrated ($\pm$16\%, +49\%), test & 15.8\% & 54.9\% & 22.5\% & 6.7\%\\
 \end{table}
 
 \subsection{Knowledge-based Parameters}
+\label{sec:results-kb}
 
 With all parameters at their initial values, 47.7\% of the simulated
 assessments on the validation period end in Review, which meets the first
@@ -1820,11 +1821,13 @@ price evidence into the Shortlist, Review, or Skip recommendation of
 Table~\ref{tab:recommendation-classes}. It implements the personal-fit
 assessment and the recommendation described in \Cref{ch:decisions}, and
 receives the price position from the data-driven component of
-\Cref{ch:datadriven}. All of its logic is contained in the Python package
-\texttt{rentwise}, and every numerical parameter is a named constant in
-\texttt{rentwise/config.py}. The values reported in this chapter are
-initial values chosen by the team; they have not been validated and are
-to be tuned during model validation (\Cref{ch:validation}).
+\Cref{ch:datadriven}. It also produces the prognosis of
+\Cref{ch:architecture}: the expected consequences of each option open to
+the renter. All numerical parameters are kept in a single configuration,
+separate from the reasoning logic, so that they can be inspected and tuned
+without changing the rules. The parameters reported in this chapter are
+initial values set by the team, which were kept after the sensitivity
+analysis of \Cref{sec:results-kb}.
 
 \section{Knowledge-based Component}
 
@@ -1841,11 +1844,13 @@ allowed.
 The second kind is domain knowledge, built by the team from the decision
 objectives of \Cref{sec:objectives}, from multi-criteria decision analysis,
 and from the properties of the data described in \Cref{ch:preprocessing}.
-It consists of three structures:
+It consists of four structures, which follow standard multi-criteria
+decision analysis:
 
 \begin{itemize}[leftmargin=*]
   \item \textbf{Satisfaction functions} that express how far a listing
-  satisfies each criterion, as a degree between 0 and 1. They encode the
+  satisfies each criterion, as a degree between 0 and 1. They are value
+  functions in the sense of \cite{keeney_raiffa_1976}, and encode the
   idea that a rent slightly above the budget, or a floor area slightly
   below the target, is a partial and not a complete failure.
   \item \textbf{Rules for missing information.} A criterion that the
@@ -1857,22 +1862,29 @@ It consists of three structures:
   satisfied would hide a real risk to financial protection.
   \item \textbf{Recommendation rules} that combine the personal fit, the
   veto of non-negotiable criteria, and the price position into a class,
-  in the fixed order of precedence of \Cref{ch:decisions}.
+  in the fixed order of precedence of \Cref{ch:decisions}. The personal
+  fit is a Weighted Sum Model \cite{triantaphyllou_2000}, and the veto
+  plays the role of the veto thresholds of the ELECTRE methods
+  \cite{roy_1991}: a weak criterion can be compensated by strong ones,
+  but a failed non-negotiable criterion cannot.
+  \item \textbf{Prognosis rules} that describe, for the outcome of an
+  assessment, what the renter risks with each option of the second
+  decision, in terms of the three utilities of \Cref{ch:decisions}.
 \end{itemize}
 
 The listing and the preferences are represented as two simple data
-structures, \texttt{Listing} and \texttt{Preference}, so that the user
-interface and the later integration of the system share a single
-vocabulary of criteria. The criterion names are those of the cleaned
-dataset, for example \texttt{amenity\_washer\_dryer}.
+structures that use the attributes of the cleaned dataset as their
+vocabulary of criteria, so that the user interface, the knowledge base, and
+the data-driven component refer to every criterion in the same way.
 
 \section{Reasoning Mechanism}
 
-The component reasons in three steps, matching the analysis and synthesis
-stages of Figure~\ref{fig:idss-architecture}. They are invoked through a
-single function, \texttt{assess(listing, preferences, price\_assessor)},
-which returns the class, the rule that decided it, the reasons, and the
-underlying personal-fit and price assessments.
+The component reasons in four steps, matching the analysis, synthesis, and
+prognosis stages of Figure~\ref{fig:idss-architecture}. They are invoked
+through a single entry point, which receives the listing, the preferences,
+and the price assessor, and returns the class, the rule that decided it, the
+reasons, the prognosis, and the underlying personal-fit and price
+assessments.
 
 \paragraph{Evaluation of each criterion.} For every preference with a
 non-zero weight, the corresponding satisfaction function of
@@ -1913,6 +1925,13 @@ verified failure of a non-negotiable criterion, a clearly insufficient fit,
 or a clear price gap supported by enough comparable listings. Every
 uncertain case falls through to Review.
 
+\paragraph{Prognosis.} Finally, the prognosis rules of
+\Cref{sec:prognosis} are applied to the outcome of the previous steps: the
+class, the rule that fired, the personal fit, and the price assessment.
+They use no information that the assessment did not already use, and
+return the options open to the renter, the consequences of each option for
+the three utilities, and the uncertainty behind them.
+
 \section{Example Rules or Knowledge Structures}
 
 Table~\ref{tab:satisfaction} lists the satisfaction functions. The
@@ -1927,28 +1946,27 @@ because these quantities take only a few discrete values.
 \centering
 \small
 \caption{Satisfaction functions of the personal-fit assessment ($x$:
-value in the listing, $t$: renter's target). Parameter values are initial
-values, to be tuned during validation.}
+value in the listing, $t$: renter's target).}
 \label{tab:satisfaction}
-\begin{tabularx}{\textwidth}{p{2.4cm} X p{3.6cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.8cm}}
 \toprule
-\textbf{Criterion} & \textbf{Satisfaction $s$} & \textbf{Parameter (initial value)}\\
+\textbf{Criterion} & \textbf{Satisfaction $s$} & \textbf{Parameter (value)}\\
 \midrule
 Budget &
 $1$ if $x \le t$; $0$ if $x \ge t(1+\beta)$; linear in between &
-$\beta = 0.20$ (\texttt{BUDGET\_TOLERANCE})\\
+$\beta = 0.20$\\
 \addlinespace
 Floor area &
-$1$ if $x \ge t$; $0$ if $x \le t(1-\alpha)$; linear in between &
-$\alpha = 0.25$ (\texttt{SQUARE\_FEET\_TOLERANCE})\\
+$1$ if $x \ge t$; $0$ if $x \le t(1-\gamma)$; linear in between &
+$\gamma = 0.25$\\
 \addlinespace
 Bedrooms &
 $1$ if $x \ge t$; $0$ if $x \le t - b$; linear in between &
-$b = 2$ (\texttt{BEDROOMS\_BAND})\\
+$b = 2$\\
 \addlinespace
 Bathrooms &
 $1$ if $x \ge t$; $0$ if $x \le t - b$; linear in between &
-$b = 1$ (\texttt{BATHROOMS\_BAND})\\
+$b = 1$\\
 \addlinespace
 Each amenity &
 $1$ if listed, $0$ if the amenity list omits it, unknown if the ad has no
@@ -1963,36 +1981,40 @@ $1$ if allowed, $0$ if not allowed, unknown if no pet policy is stated & ---\\
 With these values, a rent 10\% above the budget satisfies the budget to
 0.5, a listing with one bedroom fewer than the target satisfies the
 bedroom criterion to 0.5, and a listing half a bathroom short satisfies
-the bathroom criterion to 0.5.
+the bathroom criterion to 0.5. Figure~\ref{fig:satisfaction} shows the
+four functions as computed by the system.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/satisfaction_functions.pdf}
+\caption{Satisfaction functions of the numerical criteria.}
+\label{fig:satisfaction}
+\end{figure}
 
 The thresholds used by the rules are listed in Table~\ref{tab:parameters}.
-The price-position bands are applied to the relative gap $g = (x -
-r)/r$ between the asking rent $x$ and the reference rent $r$.
+The parameters of the price position, namely the price bands, the number of
+comparable listings, and the maximum mean distance, are not part of the
+knowledge base: they belong to the data-driven component
+(\Cref{eq:sufficiency,eq:bands}) and are calibrated on the data in
+\Cref{ch:validation}. The rules only use the price position and the
+evidence flag that this component returns.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Thresholds of the recommendation rules (initial values, to be
-tuned during validation).}
+\caption{Thresholds of the recommendation rules.}
 \label{tab:parameters}
-\begin{tabularx}{\textwidth}{p{4.6cm} p{1.4cm} X}
+\begin{tabularx}{\textwidth}{p{3.7cm} p{1.5cm} p{1.1cm} X}
 \toprule
-\textbf{Parameter} & \textbf{Value} & \textbf{Meaning}\\
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Value} & \textbf{Meaning}\\
 \midrule
-\texttt{NON\_NEGOTIABLE\_WEIGHT} & 1.0 &
+Non-negotiable weight & $w_{\text{nn}}$ & 1.0 &
 Weight that marks a criterion as non-negotiable.\\
-\texttt{FIT\_VERY\_LOW} & 0.40 &
+Very-low fit threshold & $\theta_{\text{low}}$ & 0.40 &
 Below this score the personal fit is very low.\\
-\texttt{FIT\_GOOD} & 0.70 &
+Good fit threshold & $\theta_{\text{good}}$ & 0.70 &
 From this score the fit is good; between the two thresholds it is
 intermediate.\\
-\texttt{IN\_LINE\_BAND} & 0.10 &
-$|g| \le 0.10$: in line with the reference; $g < -0.10$: below it.\\
-\texttt{MODERATE\_BAND} & 0.25 &
-$0.10 < g \le 0.25$: moderately above; $g > 0.25$: significantly above.\\
-\texttt{MIN\_COMPARABLES} & 10 &
-Minimum number of comparable listings for the evidence to be
-sufficient.\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -2012,11 +2034,11 @@ are evaluated from R1 to R4 and the first one that applies is used.
 R1 & A non-negotiable criterion is verifiable and $s < 1$ (veto) & Skip\\
 \addlinespace
 R2 & (the evidence is sufficient AND the position is significantly above
-the reference) OR $F < \texttt{FIT\_VERY\_LOW}$ & Skip\\
+the reference) OR $F < \theta_{\text{low}}$ & Skip\\
 \addlinespace
 R3 & A non-negotiable criterion is unverifiable OR the evidence is
 insufficient OR the position is moderately above the reference OR
-$F < \texttt{FIT\_GOOD}$ OR $F$ is undefined & Review\\
+$F < \theta_{\text{good}}$ OR $F$ is undefined & Review\\
 \addlinespace
 R4 & Otherwise & Shortlist\\
 \bottomrule
@@ -2036,51 +2058,133 @@ weighted criteria can be verified, is not covered explicitly in
 Each rule branch, the satisfaction functions at the limits of their bands,
 and these two properties are covered by automated tests in the repository.
 
+\section{Prognosis Rules}
+\label{sec:prognosis}
+
+The prognosis describes, before the renter acts, what each option of the
+second decision is expected to cost or protect, in terms of financial
+protection (U1), opportunity preservation (U2), and search effort (U3). As
+stated in \Cref{ch:architecture}, the consequences are qualitative: the
+system does not compute numerical utilities, because the costs of a wasted
+viewing or of a lost apartment differ from one renter to another and are
+not recorded in the data.
+
+Four options can be offered. Pursuing the listing and setting it aside are
+always offered. Asking the advertiser is offered only when a criterion of
+the renter cannot be verified from the listing, since only then is there
+something to ask. Revising the preferences is offered when the outcome was
+decided by them, that is, when a non-negotiable criterion failed or when the
+criteria that limited the personal fit led to a Skip or a Review.
+Table~\ref{tab:prognosis} lists the rules that state the consequences. All
+the rules whose condition holds are applied, so an option can carry several
+consequences.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Prognosis rules: consequences of each option of the second decision.}
+\label{tab:prognosis}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{1.7cm}}
+\toprule
+\textbf{Option} & \textbf{Condition (IF)} & \textbf{Consequence (THEN)} &
+\textbf{Utility}\\
+\midrule
+Pursue & A non-negotiable criterion fails &
+Commits to an apartment the renter said they would not accept & U1\\
+\addlinespace
+Pursue & Moderately or significantly above the reference, with sufficient
+evidence & Pays the gap $g$ above the reference & U1\\
+\addlinespace
+Pursue & Insufficient evidence &
+The asking rent cannot be checked against the market & U1\\
+\addlinespace
+Pursue & Some criteria limited the personal fit &
+The apartment matches the preferences only in part & U1\\
+\addlinespace
+Pursue & A criterion cannot be verified &
+May commit to an unsuitable apartment; the viewing may be wasted & U1, U3\\
+\addlinespace
+Pursue & Shortlist, none of the above & The data show no financial risk & U1\\
+\addlinespace
+Pursue & Always & Effort of contacting and viewing, likely wasted after a
+Skip & U3\\
+\midrule
+Ask & A criterion cannot be verified &
+Little effort; resolves the doubt before committing; keeps the listing
+open for a new assessment & U3, U1, U2\\
+\midrule
+Set aside & Always & Saves effort for better candidates; no financial
+exposure & U3, U1\\
+\addlinespace
+Set aside & Shortlist & Gives up a suitable listing, which may be taken
+quickly & U2\\
+\addlinespace
+Set aside & Review & May lose a listing that turns out suitable once the
+doubt is resolved & U2\\
+\addlinespace
+Set aside & Skip & Little is lost, although the apartment may be better
+than its advertisement unless a non-negotiable criterion failed & U2\\
+\midrule
+Revise & The outcome was decided by the preferences &
+Lowering a weight may keep a suitable listing; it also accepts apartments
+that meet the criterion less well & U2, U1\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For a listing in Review because a required pet policy is not stated, the
+example of \Cref{ch:architecture}, the rules state that pursuing the
+listing without asking risks a wasted viewing and an unsuitable apartment,
+that asking the advertiser costs little effort and resolves the doubt, and
+that setting the listing aside may lose a suitable apartment.
+
+Together with the consequences, the prognosis reports the uncertainty
+behind them: insufficient comparable evidence, or comparables taken from the
+state rather than the city; the criteria that the listing does not state;
+the historical nature of the reference; and the quality of the building, the
+neighbourhood, and the landlord, which neither the listing nor the data
+describe. It also states that the system does not predict the landlord's
+response, the success of an application, or the rent finally agreed.
+
 \section{Interaction with Data-driven Models}
 
 The knowledge-based component does not estimate rents itself. It obtains
-the price position through a narrow interface, so that the data-driven
-model of \Cref{ch:datadriven} can be developed and replaced independently.
-Any object that provides a method \texttt{assess(listing)} returning a
-\texttt{PriceAssessment} can be used as price assessor. A
-\texttt{PriceAssessment} contains:
+the outcome of the price assessment (A1) through a narrow interface, so that
+the data-driven models of \Cref{ch:datadriven} and the knowledge base can be
+developed, validated, and replaced independently. Any component that
+receives a listing and returns a price assessment can act as price
+assessor. In the system, this component combines the Ridge reference and the
+KNN comparables of \Cref{ch:datadriven}, fitted once on the prepared
+listings. The price assessment contains:
 
 \begin{itemize}[leftmargin=*]
-  \item the reference asking rent, in 2019 USD per month;
+  \item the reference asking rent, in USD of 2018--2019 per month;
   \item the price position, one of \emph{below}, \emph{in line},
   \emph{moderately above}, or \emph{significantly above}, or no position
   when the evidence is insufficient;
-  \item the number of comparable listings behind the reference, and
-  whether the evidence is sufficient for a judgement;
+  \item whether the evidence is sufficient, the number of comparable
+  listings, the level at which they were found (city or state), and their
+  mean distance to the listing;
   \item the comparable listings themselves, which the interface shows to
   the renter as evidence.
 \end{itemize}
 
-The position is computed from the reference with the shared bands of
-Table~\ref{tab:parameters}, so that every price assessor applies the same
-definition of in line and overpriced. Deciding whether the evidence is
-sufficient is the responsibility of the price assessor, because it is the
-component that knows how reliable its estimate is; the rules only act on
-the flag.
+The price position and the evidence flag are computed by the data-driven
+component with \Cref{eq:sufficiency,eq:bands}, so that the definitions of
+sufficient evidence, in line, and overpriced are calibrated on the data in
+\Cref{ch:validation}. Deciding whether the evidence is sufficient is the
+responsibility of the price assessor, because it is the component that
+knows how reliable its estimate is; the recommendation and prognosis rules
+only act on the flag, the position, and the level of the evidence.
 
-Until the data-driven model is integrated, the prototype uses a simple
-placeholder assessor. It selects the historical listings with the same
-number of bedrooms, a number of bathrooms within 0.5, and a floor area
-within 25\% of the listing, in the same city; when the city provides fewer
-than \texttt{MIN\_COMPARABLES} such listings, the search is widened to the
-whole state, as a coarse form of the nearby areas mentioned in
-\Cref{ch:decisions}. The reference rent is the median asking rent of the
-comparables. This placeholder is to be replaced by the K-nearest-neighbour
-retrieval and regression estimate of \Cref{ch:datadriven}, without
-changes to the knowledge-based component.
-
-The two components therefore complement each other. The data-driven model
-answers the question that does not depend on the renter, namely how the
-asking rent compares with the market of the data, and reports how much
-evidence supports that answer. The knowledge-based component answers the
-question that depends on the renter, combines both answers with explicit
-rules, and turns the uncertainty reported by the model into a Review
-rather than an unsupported Skip.
+The two components therefore complement each other. The data-driven
+component answers the question that does not depend on the renter, namely
+how the asking rent compares with the market of the data, and reports how
+much evidence supports that answer. The knowledge-based component answers
+the question that depends on the renter, combines both answers with
+explicit rules, turns the uncertainty reported by the data-driven component
+into a Review rather than an unsupported Skip, and explains to the renter
+what each option puts at stake.
 
 % ============================================================
 % 8. USE CASES
@@ -2334,9 +2438,145 @@ Kluwer Academic Publishers, Dordrecht, 2000.
 [Add supplementary plots, detailed metrics, screenshots, or tables that support the report but are not essential to the main narrative.]
 
 \chapter{Implementation Details}
-[Add technical details, selected code excerpts, configuration information, or links to the project repository. Do not include large source files in the report; deliver source code in the required Source folder.]
+\label{app:implementation}
+
+The IDSS is implemented in Python 3.12 as the package \texttt{rentwise},
+used by a Streamlit interface and by a set of scripts that prepare the data
+and validate the models. Table~\ref{tab:code-structure} relates each part of
+the code to the chapter of the report that describes it.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Structure of the code and corresponding chapters.}
+\label{tab:code-structure}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.9cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.5cm}}
+\toprule
+\textbf{File} & \textbf{Content} & \textbf{Chapter}\\
+\midrule
+\texttt{rentwise/data.py} & Loads the prepared listings & 4\\
+\texttt{rentwise/preferences.py} & Listing and preference structures;
+criterion names & 2, 7\\
+\texttt{rentwise/price.py} & Price assessment (A1): Ridge reference, KNN
+comparables, evidence check, position & 5\\
+\texttt{rentwise/fit.py} & Personal fit (A2): satisfaction functions, Weighted
+Sum Model, veto & 7\\
+\texttt{rentwise/rules.py} & Recommendation (A3): rules R1--R4 and their
+reasons & 7\\
+\texttt{rentwise/prognosis.py} & Prognosis rules and uncertainty & 7\\
+\texttt{rentwise/assess.py} & Single entry point of the assessment & 3, 7\\
+\texttt{rentwise/config.py} & All numerical parameters
+(Table~\ref{tab:config}) & 5--7\\
+\addlinespace
+\texttt{app/streamlit\_app.py} & User interface & 3\\
+\addlinespace
+\texttt{scripts/clean\_dataset.py} & Data preparation & 4\\
+\texttt{scripts/compare\_price\_models.py} & Model selection and comparison
+& 5, 6\\
+\texttt{scripts/calibrate\_parameters.py} & Calibration of $d_{\max}$, the
+price bands, and sensitivity analysis; Figures~\ref{fig:distance-error} and~\ref{fig:gap-bands} & 6\\
+\texttt{scripts/evaluate\_test.py} & Final evaluation on the test set & 6\\
+\texttt{scripts/\_renters.py} & Simulated renters & 6\\
+\texttt{scripts/plot\_satisfaction.py} & Figure~\ref{fig:satisfaction} & 7\\
+\addlinespace
+\texttt{tests/} & Automated tests of the price assessment, the personal fit,
+the rules, and the prognosis & 5, 7\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:config} lists the parameters of the configuration with the
+symbols used in the report.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Parameters of the configuration (\texttt{rentwise/config.py}).}
+\label{tab:config}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.0cm} p{1.9cm} p{1.0cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Constant} & \textbf{Symbol} & \textbf{Value} & \textbf{Set in}\\
+\midrule
+\texttt{RIDGE\_ALPHA} & $\alpha$ & 1.0 & Validation (\Cref{sec:datadriven-results})\\
+\texttt{KNN\_K} & $k$ & 10 & Validation (\Cref{sec:datadriven-results})\\
+\texttt{MIN\_COMPARABLES} & -- & 10 & Design (\Cref{sec:modelling-dataset})\\
+\texttt{MAX\_MEAN\_DISTANCE} & $d_{\max}$ & 1.69 & Calibration (\Cref{sec:results-evidence})\\
+\texttt{IN\_LINE\_BAND} & $b_1$ & 0.16 & Calibration (\Cref{sec:results-bands})\\
+\texttt{MODERATE\_BAND} & $b_2$ & 0.49 & Calibration (\Cref{sec:results-bands})\\
+\addlinespace
+\texttt{BUDGET\_TOLERANCE} & $\beta$ & 0.20 & Team; kept (\Cref{sec:results-kb})\\
+\texttt{SQUARE\_FEET\_TOLERANCE} & $\gamma$ & 0.25 & Team; kept (\Cref{sec:results-kb})\\
+\texttt{BEDROOMS\_BAND} & $b$ & 2 & Team; kept (\Cref{sec:results-kb})\\
+\texttt{BATHROOMS\_BAND} & $b$ & 1 & Team; kept (\Cref{sec:results-kb})\\
+\texttt{NON\_NEGOTIABLE\_WEIGHT} & $w_{\text{nn}}$ & 1.0 & Design (\Cref{ch:decisions})\\
+\texttt{FIT\_VERY\_LOW} & $\theta_{\text{low}}$ & 0.40 & Team; kept (\Cref{sec:results-kb})\\
+\texttt{FIT\_GOOD} & $\theta_{\text{good}}$ & 0.70 & Team; kept (\Cref{sec:results-kb})\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The whole assessment of a listing is performed by one function, which
+follows the stages of the architecture:
+
+\begin{lstlisting}[language=Python]
+def assess(listing: Listing, preferences: list[Preference],
+           price_assessor: PriceAssessor) -> Assessment:
+    """Analysis (A1, A2) -> synthesis (A3) -> prognosis."""
+    price = price_assessor.assess(listing)
+    fit = personal_fit(listing, preferences)
+    rec, rule, reasons = recommend(fit, price, listing.price)
+    outlook = prognosis(rec, rule, fit, price, listing.price)
+    return Assessment(rec, rule, reasons, fit, price, outlook)
+\end{lstlisting}
+
+The price assessor is \texttt{RidgeKnnPriceAssessor}, fitted once on the
+prepared listings when the interface starts. It provides the same price
+assessment for one listing, used by the interface, and for many listings at
+once, used by the validation scripts, so that the results of
+\Cref{ch:validation} describe the code that the renter uses.
 
 \chapter{README and Deliverable Structure}
-[Briefly describe the contents of the final ZIP package and how to run the prototype/demo.]
+\label{app:readme}
+
+The deliverable contains the source code of the IDSS, the scripts that
+reproduce the data preparation and the validation, their generated results,
+and this report:
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{rentwise/}, \texttt{app/}, \texttt{scripts/}, and
+  \texttt{tests/}: the code described in \Cref{app:implementation};
+  \item \texttt{dataset/}: the raw data folder, left unchanged, and the
+  processed data: \nolinkurl{apartments_clean.csv} and the cleaning report
+  \nolinkurl{cleaning_report.md};
+  \item \texttt{results/}: the generated reports of the model comparison,
+  the calibration, and the test evaluation;
+  \item \texttt{report/}: this report and its figures;
+  \item \texttt{pyproject.toml} and \texttt{uv.lock}: the dependencies.
+\end{itemize}
+
+The prototype is run from the root of the project with \texttt{uv}. The
+first command installs the dependencies, the second prepares the data and
+downloads the source dataset if it is absent, and the third starts the
+interface:
+
+\begin{lstlisting}
+uv sync
+uv run python scripts/clean_dataset.py
+uv run streamlit run app/streamlit_app.py
+\end{lstlisting}
+
+The tests and the results of \Cref{ch:datadriven,ch:validation} are
+reproduced with:
+
+\begin{lstlisting}
+uv run pytest
+uv run python scripts/compare_price_models.py
+uv run python scripts/calibrate_parameters.py
+uv run python scripts/evaluate_test.py
+uv run python scripts/plot_satisfaction.py
+\end{lstlisting}
+
+Each script overwrites its output in \texttt{results/} or
+\texttt{report/figures/}; the generated files are not edited by hand.
 
 \end{document}
