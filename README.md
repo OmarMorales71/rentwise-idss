@@ -44,6 +44,7 @@ rentwise-idss/
 │   ├── compare_price_models.py   model selection (validation) and comparison (test)
 │   ├── calibrate_parameters.py   d_max, price bands, sensitivity analysis (validation)
 │   ├── evaluate_test.py          final evaluation on the test set
+│   ├── run_use_cases.py          runs the use cases of the report (results/use_cases.md)
 │   ├── plot_satisfaction.py      figure of the satisfaction functions
 │   └── _common.py, _renters.py   data periods, metrics, simulated renters
 ├── rentwise/              the IDSS
@@ -54,11 +55,12 @@ rentwise-idss/
 │   ├── rules.py           recommendation rules R1–R4 and their reasons
 │   ├── prognosis.py       consequences of each option for the renter (U1–U3)
 │   ├── assess.py          assess(listing, preferences, price_assessor) entry point
+│   ├── examples.py        inputs of the use cases (report, Chapter 8), also the app presets
 │   └── data.py            loads the clean CSV with the right dtypes
 ├── results/               generated reports of the validation scripts
 ├── app/
 │   └── streamlit_app.py   Streamlit user interface (Task 8)
-├── tests/                 pytest tests of the price assessment, fit, rules and prognosis
+├── tests/                 pytest tests of the price assessment, fit, rules, prognosis and use cases
 ├── report/
 ├── README.md
 ├── data_and_tools_selection.md
@@ -77,7 +79,7 @@ uv run streamlit run app/streamlit_app.py        # start the user interface
 uv run pytest                                    # run the tests
 ```
 
-The app opens at http://localhost:8501. Pick an example preset in the sidebar (Shortlist, Review, Skip) or enter your own listing and preferences.
+The app opens at http://localhost:8501. Pick an example preset in the sidebar, one per step of the use cases of the report (UC1–UC5), or enter your own listing and preferences.
 
 From Python, the whole assessment is one call:
 

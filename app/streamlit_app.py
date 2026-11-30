@@ -17,6 +17,7 @@ import streamlit as st  # noqa: E402
 
 from rentwise import Listing, Preference, RidgeKnnPriceAssessor, assess  # noqa: E402
 from rentwise.data import load_listings  # noqa: E402
+from rentwise.examples import USE_CASES  # noqa: E402
 from rentwise.prognosis import UTILITY_NAMES  # noqa: E402
 from rentwise.preferences import (  # noqa: E402
     AMENITY_CRITERIA, NUMERIC_CRITERIA, PET_CRITERIA, criterion_label,
@@ -30,34 +31,32 @@ PET_OPTIONS = ["Allowed", "Not allowed", "Not stated"]
 OPTIONAL_CRITERIA = AMENITY_CRITERIA + PET_CRITERIA
 
 # ---------------------------------------------------------------------------
-# Example presets for the demo. Each one sets the listing and the preferences.
+# Example presets for the demo: one per step of the use cases of the report
+# (Chapter 8), defined in rentwise/examples.py.
 # ---------------------------------------------------------------------------
-PRESETS = {
-    "Shortlist: good fit, fair rent": dict(
-        price=1200, sqft=950, bedrooms=2, bathrooms=2.0, state="TX", city="Houston",
-        amen_listed=True, amenities=["amenity_parking", "amenity_pool", "amenity_gym"],
-        cats="Allowed", dogs="Allowed",
-        targets=dict(budget=1400, square_feet=900, bedrooms=2, bathrooms=1.5),
-        weights=dict(budget=0.8, square_feet=0.5, bedrooms=1.0, bathrooms=0.3),
-        extras={"amenity_parking": 0.6, "amenity_pool": 0.3},
-    ),
-    "Review: pet policy not stated": dict(
-        price=1200, sqft=950, bedrooms=2, bathrooms=2.0, state="TX", city="Houston",
-        amen_listed=True, amenities=["amenity_parking", "amenity_pool", "amenity_gym"],
-        cats="Not stated", dogs="Not stated",
-        targets=dict(budget=1400, square_feet=900, bedrooms=2, bathrooms=1.5),
-        weights=dict(budget=0.8, square_feet=0.5, bedrooms=1.0, bathrooms=0.3),
-        extras={"amenity_parking": 0.6, "dogs": 1.0},
-    ),
-    "Skip: over a non-negotiable budget": dict(
-        price=2600, sqft=1000, bedrooms=2, bathrooms=2.0, state="CA", city="San Diego",
-        amen_listed=True, amenities=["amenity_parking", "amenity_washer_dryer"],
-        cats="Allowed", dogs="Allowed",
-        targets=dict(budget=2200, square_feet=900, bedrooms=2, bathrooms=1.0),
-        weights=dict(budget=1.0, square_feet=0.5, bedrooms=0.8, bathrooms=0.3),
-        extras={"amenity_washer_dryer": 0.7},
-    ),
-}
+PET_CHOICE = {True: "Allowed", False: "Not allowed", None: "Not stated"}
+
+
+def preset_from_step(step) -> dict:
+    """Turn a use-case step into the widget values of a preset."""
+    l, prefs = step.listing, {p.criterion: p for p in step.preferences}
+    # Numeric criteria the renter does not use get weight 0 (ignored).
+    defaults = dict(budget=l.price, square_feet=l.square_feet, bedrooms=l.bedrooms,
+                    bathrooms=l.bathrooms)
+    targets = {c: (prefs[c].target if c in prefs else defaults[c]) for c in NUMERIC_CRITERIA}
+    return dict(
+        price=int(l.price), sqft=int(l.square_feet), bedrooms=int(l.bedrooms),
+        bathrooms=float(l.bathrooms), state=l.state, city=l.cityname,
+        amen_listed=l.amenities is not None, amenities=sorted(l.amenities or []),
+        cats=PET_CHOICE[l.cats_allowed], dogs=PET_CHOICE[l.dogs_allowed],
+        targets={c: (float(v) if c == "bathrooms" else int(v)) for c, v in targets.items()},
+        weights={c: (prefs[c].weight if c in prefs else 0.0) for c in NUMERIC_CRITERIA},
+        extras={c: p.weight for c, p in prefs.items() if c not in NUMERIC_CRITERIA},
+    )
+
+
+PRESETS = {f"{uc.id}: {step.label}" if len(uc.steps) > 1 else f"{uc.id}: {uc.name}":
+           preset_from_step(step) for uc in USE_CASES for step in uc.steps}
 
 
 @st.cache_data
