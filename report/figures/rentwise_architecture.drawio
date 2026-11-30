@@ -101,7 +101,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="e14" edge="1" parent="1" source="d2" style="endArrow=block;endFill=1;rounded=0;strokeWidth=1.3;html=1;fontSize=11;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.5;entryX=0;entryY=0.5;dashed=1;dashPattern=6 4;" target="listing" value="ask and re-assess">
-          <mxGeometry relative="1" as="geometry">
+          <mxGeometry x="-0.45" relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="270" y="830" />
               <mxPoint x="270" y="125" />
@@ -109,7 +109,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="leg" parent="1" style="rounded=1;arcSize=4;fillColor=none;strokeColor=#999999;dashed=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontFamily=Helvetica;fontSize=12;whiteSpace=wrap;html=1;" value="Legend" vertex="1">
-          <mxGeometry height="210" width="260" x="20" y="450" as="geometry" />
+          <mxGeometry height="225" width="230" x="20" y="450" as="geometry" />
         </mxCell>
         <mxCell id="lg0" parent="1" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;html=1;" value="" vertex="1">
           <mxGeometry height="18" width="40" x="35" y="480" as="geometry" />
@@ -148,7 +148,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="ltd" parent="1" style="text;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;whiteSpace=wrap;html=1;" value="Information to the renter / feedback" vertex="1">
-          <mxGeometry height="24" width="190" x="85" y="617" as="geometry" />
+          <mxGeometry height="36" width="160" x="85" y="617" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
