@@ -41,7 +41,7 @@ def test_shortlist_offers_pursue_and_set_aside_only():
     assert result.recommendation == "Shortlist"
     assert actions(result) == ["pursue", "set_aside"]
     assert "good candidate" in texts(option(result, "set_aside"), "U2")
-    assert "no financial risk" in texts(option(result, "pursue"), "U1")
+    assert "no sign of overpricing" in texts(option(result, "pursue"), "U1")
 
 
 def test_unstated_pet_policy_offers_asking_the_advertiser():
