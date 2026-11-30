@@ -389,29 +389,79 @@ Summary of the use cases tested.
 
 # Global Evaluation of the IDSS and Conclusions
 
+This chapter evaluates the complete prototype: the price assessment of the chapter *Data-driven IDSS Models*, the knowledge-based component of the chapter *Model-driven IDSS Techniques*, and the interface that connects them to the renter. It brings together the validation results and the use cases, and assesses them against the objectives set in the chapter *Description of the Domain of Application*.
+
 ## System Performance
 
-\[Evaluate the prototype in the designed scenarios. Discuss functional correctness, response time, usability, quality of recommendations, and other relevant performance dimensions.\]
+**Functional correctness.** The prototype implements the assessment of the chapter *Main Identified Decisions* end to end: from the listing and the preferences entered in the interface, it computes the price position, the personal fit, the recommendation, and the prognosis through a single entry point. The interface contains no decision logic of its own, and the validation scripts call the same code as the interface, so the validation results describe the behaviour that the renter sees. The repository contains 49 automated tests. They check every satisfaction function at the limits of its tolerance band, the Weighted Sum Model, the veto, every recommendation rule, the prognosis rules, and the two safety properties of the rule base: an unverifiable non-negotiable criterion leads to Review and not to Skip, and insufficient comparable evidence never leads to a price-based Skip. All tests pass.
+
+<!-- TODO (Task 10): add one sentence on the use cases once they are written. -->
+
+**Response time.** The price models are fitted once, when the interface starts: loading the 87,452 prepared listings and fitting Ridge and the KNN standardisation take less than one second. Assessing a listing then takes about 8 ms (median over 200 listings, 95th percentile 9 ms), measured on a standard laptop. The result is therefore available immediately, and the renter can revise the preferences and see the new recommendation without waiting.
+
+**Quality of the price assessment.** On the test set of December 2019, which was not used for any choice, the reference asking rent of Ridge has a mean absolute percentage error of 17.9% and a median absolute percentage error of 14.2%, against 26.7% and 19.9% for the naive baseline. The evidence is sufficient for a price judgement for 86.8% of the test listings, and the calibrated bands reproduce on the test set the distribution of price positions targeted on the validation period. The reference is accurate enough to separate clearly overpriced listings from ordinary ones, but not to judge small differences in value: half of the asking rents deviate from their reference by more than 14%.
+
+**Quality of the recommendations.** The correctness of a recommendation cannot be measured directly, because no listing in the data comes with a known correct class for a given renter. The recommendations were therefore evaluated through their behaviour on a documented population of simulated renters. On the test set, the simulated renters receive a Shortlist in 28.7% of the assessments, a Review in 41.8%, and a Skip in 29.5%. Every Skip rests on firm evidence: 22.2% of the assessments come from a failed non-negotiable criterion (R1) and 7.3% from a significantly-above price or a very low fit (R2). The recommendations are also stable: moving any knowledge-based parameter to an adjacent value changes the class of at most 4.5% of the assessments.
+
+**Usability.** The interface gathers on one page the listing, the preferences, and the result: the recommendation, its reasons, the personal fit with the satisfaction of each criterion, the price position with the comparable listings, and the consequences of each option. Example presets allow the three classes to be demonstrated in a few seconds. The usability of the interface has not been evaluated with real renters; it is discussed with the limitations below.
 
 ## Achievement of Objectives
 
-\[Review the objectives from <a href="#ch:domain" data-reference-type="ref" data-reference="ch:domain">1</a> and state which were achieved, partially achieved, or not achieved. Support the assessment with evidence.\]
+The table below reviews the three decision objectives, together with two requirements that run through the design: an explainable recommendation that leaves the decision with the renter, and price references interpreted within the period of the data.
+
+<div id="tab:objectives">
+
+| **Objective** | **Status** | **Evidence** |
+|:--|:--|:--|
+| Financial protection (U1) | Partially achieved | Non-negotiable criteria act as a veto and the personal fit penalises partial shortfalls. Clearly overpriced listings are detected with sufficient evidence (6.7% of the test listings with sufficient evidence are significantly above their reference), but the price judgement cannot detect overpricing below the width of the bands. |
+| Opportunity preservation (U2) | Achieved within the design | Skip is issued only by R1 and R2. Unstated criteria are excluded from the score instead of being counted as failed, an unverifiable non-negotiable criterion leads to Review, and insufficient evidence never leads to a price-based Skip; both properties are covered by tests. The demanding second band limits price-based Skips. |
+| Search effort (U3) | Achieved on the simulated population | 41.8% of the test assessments end in Review, below the limit of 50%, so 58.2% receive a firm Shortlist or Skip. The share depends on the renters' preferences and has not been measured with real renters. |
+| Explainable support, decision left to the renter | Achieved | Every recommendation states the rule that decided it, the criteria that limited the score or could not be verified, the gap to the reference, and the comparable listings used. The prognosis states the consequences of each option, and the renter remains free to override the class. |
+| References interpreted within the data period | Achieved; current market out of scope | Every price is presented as a 2018–2019 asking-rent reference. The reference under-estimates the most recent listings by about 4% (temporal drift), and no claim is made about current rents. |
+
+Achievement of the objectives of the RentWise IDSS.
+
+</div>
+
+Financial protection is the objective least fully met, and the limit comes from the data rather than from the reasoning: floor area, bedrooms, bathrooms, and location explain the asking rent only in part, so a reference built from them cannot distinguish a fair rent from one that is 10% too high. The system responds to this limit as the objectives require, by widening the bands rather than skipping ordinary listings on weak evidence.
 
 ## Strengths and Limitations
 
-\[Summarize the main strengths and current limitations of the complete IDSS.\]
+**Strengths.**
+
+- **Separation of data and knowledge.** The data-driven price assessment and the knowledge-based reasoning communicate through a narrow interface. Each can be validated and replaced independently, and every parameter of the system is kept in one configuration.
+- **Transparent reasoning.** The personal fit is a weighted mean that the renter can recompute, the rules are few and ordered, and the explanation names the rule that decided the class.
+- **Honest treatment of uncertainty.** Missing information is neither counted as satisfied nor as failed, a price judgement is withheld when the comparable listings do not resemble the apartment, and every doubtful case is sent to Review.
+- **Sound validation.** Models and parameters were chosen on a validation period and evaluated once on a later test period, with safeguards against leakage; every reported number is regenerated by the scripts of the repository.
+- **Responsive prototype.** An assessment takes milliseconds, so the renter can explore different preferences interactively.
+
+**Limitations.**
+
+- **Historical, single-portal data.** The reference describes asking rents of one portal in a few months of 2018 and 2019, and lags behind rising rents.
+- **Coarse location and price judgement.** Location is matched at city or state level, and the bands that separate the price positions are wide; small differences in value are not detected.
+- **Knowledge-based parameters validated for stability only.** The tolerance bands and fit thresholds were checked on simulated renters, one parameter at a time; they are not validated against real decisions.
+- **No evaluation with real renters.** Neither the quality of the recommendations nor the usability of the interface has been measured with users.
+- **Limited criteria.** The preferences are restricted to the attributes recorded in the listings; aspects that matter to renters, such as the neighbourhood, the commute, or the lease terms, remain outside the assessment.
 
 ## Conclusions
 
-\[Present the main conclusions from the development and evaluation of the prototype.\]
+RentWise shows that a renter's screening decision can be supported by combining a data-driven price assessment with an explicit knowledge-based component. The data-driven part provides a reference asking rent that is clearly more accurate than simple local medians, together with real comparable listings that make the price judgement verifiable. The knowledge-based part turns the renter's weighted preferences, the veto of non-negotiable criteria, and the reliability of the evidence into a Shortlist, Review, or Skip recommendation, with reasons and the expected consequences of each option.
+
+The main lesson of the project is that the reliability of the evidence matters as much as its accuracy. The available attributes explain the asking rent only in part, and many listings omit information that the renter needs. The system was therefore designed to say when it does not know: it withholds the price judgement when the comparables do not resemble the apartment, excludes unstated criteria from the score, and reserves Skip for firm evidence. This makes the recommendations more cautious, but each of them can be traced to its reasons.
+
+Within the limits of historical data and simulated renters, the prototype meets its objectives of opportunity preservation, search effort, and explainability, and partially meets financial protection. Its recommendations remain a support to the renter, who keeps the final decision on every listing.
 
 # Future Work and Improvements
 
-\[Describe realistic next steps. Consider data quality and quantity, additional models, knowledge acquisition, explainability, user experience, security, deployment, and evaluation with real users where relevant.\]
+The limitations above point to the following improvements, ordered from the data to the user.
 
-- 
-- 
-- 
+- **Current and broader data.** Collecting recent listings from several portals and refitting the models periodically would remove the temporal drift and allow the reference to describe the current market, which the present data cannot do.
+- **Finer location.** Geocoded addresses or neighbourhood identifiers would allow comparable listings to be searched by distance instead of by city or state, implementing the "nearby areas" of the chapter *Main Identified Decisions* and improving the evidence outside large cities.
+- **A price model that reports its own uncertainty.** The maximum-distance criterion flags unusual listings but does not track the error of the reference. A model that estimates a prediction interval, such as quantile regression, would let the evidence check and the price bands depend on the uncertainty of each individual reference, and could narrow the bands where the reference is precise.
+- **Richer listing information.** The free-text description of the advertisements, not used in this prototype, could provide amenities and pet policies that the structured fields omit, reducing the number of unverifiable criteria and of Reviews.
+- **Evaluation with real renters.** A user study would measure whether the recommendations match the renters' own judgement and whether the explanations are understood. The decisions collected could then be used to calibrate the fit thresholds and tolerance bands against real choices instead of simulated renters, and to run a global sensitivity analysis that captures interactions between parameters.
+- **Better preference elicitation.** Weights are currently stated directly. Structured methods such as swing weighting or pairwise comparisons could help renters express consistent weights, and a small tolerance on non-negotiable criteria could be offered as an option for renters who do not want a one-dollar excess to trigger a veto.
+- **Interface and deployment.** Importing a listing from its URL, assessing and ranking several listings at once, and saving the renter's preferences would bring the prototype closer to real use. A deployed version would also need to handle the renters' personal preferences with appropriate privacy safeguards.
 
 # Project Planning: Gantt Diagram
 
