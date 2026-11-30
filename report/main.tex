@@ -210,9 +210,8 @@ renter to look closer instead of issuing a negative judgement.
 
 \subsection*{Search Effort: Spending Attention Where It Pays Off}
 
-Both objectives operate under a practical limit: the renter's time. Every
-listing that is pursued costs contacting the advertiser, asking questions,
-and attending a viewing. A useful system must therefore also set aside the
+The third objective is the renter's time. Every listing that is pursued
+costs contacting the advertiser, asking questions, and attending a viewing. A useful system must therefore also set aside the
 listings that clearly do not deserve that effort, instead of sending every
 case back to the renter for closer inspection.
 
@@ -330,6 +329,12 @@ preserves opportunities at the cost of U1 and U3. The Review class exists
 to absorb the cases in which the evidence is not strong enough to resolve
 this tension in either direction.
 
+Financial protection and opportunity preservation also depend directly on
+the apartment listing: whether pursuing the listing commits the renter to
+an overpriced apartment, or whether setting it aside loses a suitable one,
+depends on its asking rent and on what it offers, not only on the action
+chosen.
+
 The current market also affects opportunity preservation directly. When
 few suitable apartments are available, good listings are taken quickly
 and discarding one is harder to recover from, so an unjustified Skip
@@ -343,7 +348,11 @@ why the final decision remains with the renter.
 The recommendation reaches the renter's action through an information
 arc: the renter sees the class before acting, together with an
 explanation that reports the price position, the personal fit, and the
-reasons behind them, but is not bound by it. The separation between the recommendation, computed by the
+reasons behind them, but is not bound by it. The renter also knows the
+listing itself and sees the price position and the personal fit in this
+explanation; to keep the diagram readable, these information arcs are
+represented by the single arc from the recommendation, which carries its
+explanation. The separation between the recommendation, computed by the
 IDSS, and the action, chosen by the renter, is the human-in-the-loop
 principle of the system. Every decision
 with consequences outside the system, such as contacting an advertiser,
@@ -655,11 +664,12 @@ uses the listing and the preferences, but not the prepared listings.
 A1 is the data-driven component. It retrieves the comparable listings with
 K-nearest neighbours (KNN) on location, floor area, bedrooms, and bathrooms,
 with location matched at city level because the coordinates in the data are
-coarse (\Cref{ch:preprocessing}). It then judges whether the comparable evidence is sufficient; if it
-is not, no price judgement is issued. Otherwise, a Ridge regression model
-on the logarithm of the asking rent, trained on the prepared listings,
-estimates the reference asking rent, and the asking rent is placed below,
-in line with, moderately above, or significantly above the reference. Its outcome is the price position,
+coarse (\Cref{ch:preprocessing}). A Ridge regression model on the
+logarithm of the asking rent, trained on the prepared listings, estimates
+the reference asking rent. The comparable listings then decide whether the
+evidence is sufficient; if it is not, no price judgement is issued and the
+reference is shown only as indicative. Otherwise, the asking rent is placed
+below, in line with, moderately above, or significantly above the reference. Its outcome is the price position,
 whether the evidence is sufficient, the reference asking rent, the gap, and
 the comparable listings used.
 
@@ -1292,17 +1302,19 @@ are reported in \Cref{ch:validation}.
 \label{sec:datadriven-integration}
 
 For each listing, A1 combines the two models in a fixed sequence, shown in
-Figure~\ref{fig:a1-flow}. KNN first retrieves the comparable listings and
-judges whether the evidence is sufficient. If it is not, A1 ends without a
-price position. Otherwise, Ridge estimates the reference asking rent
-$\hat{r}$ with \Cref{eq:reference}, and the gap between the asking rent $p$
-and the reference is computed as
+Figure~\ref{fig:a1-flow}. KNN first retrieves the comparable listings.
+Ridge then estimates the reference asking rent $\hat{r}$ with
+\Cref{eq:reference}, and the gap between the asking rent $p$ and the
+reference is computed as
 \begin{equation}
   g = \frac{p - \hat{r}}{\hat{r}}.
   \label{eq:gap}
 \end{equation}
-The gap places the asking rent in one of the four positions of
-\Cref{ch:decisions}:
+Finally, the comparable listings decide whether the evidence is sufficient
+(\Cref{eq:sufficiency}). If it is not, A1 issues no price position: the
+reference and the gap are still returned, but only as indicative
+information (\Cref{sec:postprocessing}). Otherwise, the gap places the
+asking rent in one of the four positions of \Cref{ch:decisions}:
 \begin{equation}
   \text{position} =
   \begin{cases}
@@ -1346,24 +1358,24 @@ available immediately to the renter.
   }
   \node[a1node] (listing) {Apartment listing\\(location, area, bedrooms, bathrooms, asking rent)};
   \node[a1node,below=of listing] (knn) {KNN: $k$ nearest listings in the city\\(state if the city has fewer than ten)};
-  \node[a1dec,below=of knn] (suff) {$n \geq k$ and\\$\bar{d} \leq d_{\max}$?};
-  \node[a1out,right=of suff] (nojudge) {No price position:\\evidence insufficient};
-  \node[a1node,below=of suff] (ridge) {Ridge: reference asking rent\\$\hat{r} = \exp(\hat{y})$};
-  \node[a1node,below=of ridge] (gap) {Gap $g = (p - \hat{r})/\hat{r}$\\and price bands $b_1$, $b_2$};
-  \node[a1node,below=of gap] (out) {Outcome of A1: price position,\\reference, gap, and comparable listings};
+  \node[a1node,below=of knn] (ridge) {Ridge: reference asking rent $\hat{r} = \exp(\hat{y})$\\and gap $g = (p - \hat{r})/\hat{r}$};
+  \node[a1dec,below=of ridge] (suff) {$n \geq k$ and\\$\bar{d} \leq d_{\max}$?};
+  \node[a1out,right=of suff] (nojudge) {No price position;\\reference indicative only};
+  \node[a1node,below=of suff] (gap) {Price bands $b_1$, $b_2$: price position};
+  \node[a1node,below=of gap] (out) {Outcome of A1: price position or none,\\reference, gap, and comparable listings};
   \node[a1out,below=of out] (a3) {Recommendation (A3)};
   \draw[a1line] (listing) -- (knn);
-  \draw[a1line] (knn) -- (suff);
+  \draw[a1line] (knn) -- (ridge);
+  \draw[a1line] (ridge) -- (suff);
   \draw[a1line] (suff) -- node[above,font=\small]{no} (nojudge);
-  \draw[a1line] (suff) -- node[right,font=\small]{yes} (ridge);
-  \draw[a1line] (ridge) -- (gap);
+  \draw[a1line] (suff) -- node[right,font=\small]{yes} (gap);
   \draw[a1line] (gap) -- (out);
   \draw[a1line] (nojudge) |- (out);
   \draw[a1line] (out) -- (a3);
 \end{tikzpicture}
 \caption{Sequence of the price assessment (A1): KNN retrieves the comparable
-listings and judges the evidence; Ridge estimates the reference asking rent
-only when the evidence is sufficient.}
+listings and Ridge estimates the reference asking rent; a price position is
+issued only when the comparable evidence is sufficient.}
 \label{fig:a1-flow}
 \end{figure}
 
@@ -2104,7 +2116,7 @@ The apartment matches the preferences only in part & U1\\
 Pursue & A criterion cannot be verified &
 May commit to an unsuitable apartment; the viewing may be wasted & U1, U3\\
 \addlinespace
-Pursue & Shortlist, none of the above & The data show no financial risk & U1\\
+Pursue & Shortlist, none of the above & The data show no sign of overpricing or poor fit & U1\\
 \addlinespace
 Pursue & Always & Effort of contacting and viewing, likely wasted after a
 Skip & U3\\
