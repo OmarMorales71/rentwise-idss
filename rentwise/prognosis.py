@@ -101,7 +101,7 @@ def _pursue(recommendation: str, fit: FitResult, price: PriceAssessment,
                                    f"{_names(fit.unverifiable)} may be wasted."))
     if recommendation == "Shortlist" and not c:
         c.append(Consequence("U1", "The asking rent is reasonable and the apartment fits your "
-                                   "preferences: the data show no financial risk."))
+                                   "preferences: the data show no sign of overpricing or poor fit."))
     if recommendation == "Skip":
         c.append(Consequence("U3", "Contacting the advertiser and attending a viewing are "
                                    "likely to lead nowhere, given the evidence against the "
