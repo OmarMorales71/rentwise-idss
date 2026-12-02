@@ -108,6 +108,59 @@ def weight_input(criterion: str, container) -> float:
     return 1.0 if nn else w
 
 
+def _pets(value) -> str:
+    return {True: "Allowed", False: "Not allowed"}.get(value, "Not stated")
+
+
+def _amenities_of_row(row) -> set[str] | None:
+    if not row.get("amenities_listed", False):
+        return None
+    return {c for c in AMENITY_CRITERIA if row.get(c, 0) == 1}
+
+
+def render_comparison(listing: Listing, other: pd.Series) -> None:
+    """Side-by-side view of the assessed listing and one comparable listing."""
+    st.markdown("##### Side by side")
+    gap = other["price"] - listing.price
+    per_sqft_this = listing.price / listing.square_feet
+    per_sqft_other = other["price"] / other["square_feet"]
+    rows = [
+        ("Asking rent", f"${listing.price:,.0f}", f"${other['price']:,.0f}",
+         f"{gap:+,.0f} $"),
+        ("Rent per sq ft", f"${per_sqft_this:.2f}", f"${per_sqft_other:.2f}",
+         f"{per_sqft_other - per_sqft_this:+.2f} $"),
+        ("Floor area", f"{listing.square_feet:,.0f} sq ft", f"{other['square_feet']:,.0f} sq ft",
+         f"{other['square_feet'] - listing.square_feet:+,.0f}"),
+        ("Bedrooms", f"{listing.bedrooms:.0f}", f"{other['bedrooms']:.0f}",
+         f"{other['bedrooms'] - listing.bedrooms:+.0f}"),
+        ("Bathrooms", f"{listing.bathrooms:g}", f"{other['bathrooms']:g}",
+         f"{other['bathrooms'] - listing.bathrooms:+g}"),
+        ("Location", f"{listing.cityname}, {listing.state}",
+         f"{other['cityname']}, {other['state']}", ""),
+        ("Cats", _pets(listing.cats_allowed), _pets(other.get("cats_allowed")), ""),
+        ("Dogs", _pets(listing.dogs_allowed), _pets(other.get("dogs_allowed")), ""),
+    ]
+    mine, theirs = listing.amenities, _amenities_of_row(other)
+    fmt = lambda a: "not listed" if a is None else (", ".join(sorted(criterion_label(c) for c in a)) or "none")
+    rows.append(("Amenities", fmt(mine), fmt(theirs), ""))
+    table = pd.DataFrame(rows, columns=["", "This listing", "Similar flat", "Difference"])
+    st.dataframe(table, hide_index=True, width="stretch")
+    if mine is not None and theirs is not None:
+        only_other = theirs - mine
+        only_mine = mine - theirs
+        if only_other:
+            st.caption("Only the similar flat has: "
+                       + ", ".join(criterion_label(c) for c in sorted(only_other)))
+        if only_mine:
+            st.caption("Only this listing has: "
+                       + ", ".join(criterion_label(c) for c in sorted(only_mine)))
+    verdict = ("cheaper" if gap < 0 else "more expensive" if gap > 0 else "the same price")
+    st.caption(f"\u201c{other['title']}\u201d is {verdict}"
+               + ("" if gap == 0 else f" by ${abs(gap):,.0f} a month")
+               + f". Similarity distance: {other['distance']:.2f} (0 = identical size, "
+                 "bedrooms and bathrooms).")
+
+
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
@@ -293,12 +346,25 @@ with tab_price:
 
     if info:
         st.markdown("##### Closest matches")
-        cards = st.columns(min(5, info["n"]))
-        for card, (_, row) in zip(cards, comp.head(5).iterrows()):
+        st.caption("Click **Compare** on a flat to see it side by side with this listing.")
+        top = comp.head(5)
+        if st.session_state.get("compare_id") not in set(top["id"]):
+            st.session_state["compare_id"] = None
+        cards = st.columns(len(top))
+        for i, (card, (_, row)) in enumerate(zip(cards, top.iterrows()), start=1):
+            selected = st.session_state["compare_id"] == row["id"]
             with card.container(border=True):
-                st.markdown(f"**${row['price']:,.0f}**")
+                st.markdown(f"**#{i} · ${row['price']:,.0f}**")
                 st.caption(f"{row['square_feet']:,.0f} sq ft · {row['bedrooms']:.0f} bd · "
                            f"{row['bathrooms']:g} ba  \n{row['cityname']}")
+                if st.button("Hide" if selected else "Compare", key=f"cmp_{row['id']}",
+                             type="primary" if selected else "secondary", width="stretch"):
+                    st.session_state["compare_id"] = None if selected else row["id"]
+                    st.rerun()
+
+        if st.session_state["compare_id"] is not None:
+            other = top[top["id"] == st.session_state["compare_id"]].iloc[0]
+            render_comparison(listing, other)
 
 # ---------------------------------------------------------------------------
 # Personal fit
