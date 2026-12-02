@@ -12,12 +12,15 @@ from pathlib import Path
 # Make the `rentwise` package (in the repo root) importable when Streamlit runs this file.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import altair as alt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from rentwise import Listing, Preference, RidgeKnnPriceAssessor, assess  # noqa: E402
+from rentwise import Listing, Preference, RidgeKnnPriceAssessor, assess, config  # noqa: E402
 from rentwise.data import load_listings  # noqa: E402
 from rentwise.examples import USE_CASES  # noqa: E402
+from rentwise.explain import comparables_summary, plain_summary, price_drivers  # noqa: E402
 from rentwise.prognosis import UTILITY_NAMES  # noqa: E402
 from rentwise.preferences import (  # noqa: E402
     AMENITY_CRITERIA, NUMERIC_CRITERIA, PET_CRITERIA, criterion_label,
@@ -190,24 +193,114 @@ with st.expander("Your preferences", expanded=True):
 # ---------------------------------------------------------------------------
 result = assess(listing, preferences, get_price_assessor())
 
-COLOURS = {"Shortlist": "#1e8449", "Review": "#b9770e", "Skip": "#b03a2e"}
+# Soft, friendly palette: light background + dark text of the same hue.
+COLOURS = {"Shortlist": ("#e3f4ec", "#1f6f4a"), "Review": ("#fdf1dc", "#8a5a00"),
+           "Skip": ("#fbe6e2", "#9b3a2f")}
+MEANING = {"Shortlist": "Worth pursuing: contact the landlord or book a viewing.",
+           "Review": "Possibly good, but check the open points before you decide.",
+           "Skip": "Not recommended for you. Keep searching."}
+
+# ---------------------------------------------------------------------------
+# Verdict and plain-language explanation
+# ---------------------------------------------------------------------------
+bg, fg = COLOURS[result.recommendation]
 st.markdown(
-    f"<div style='background:{COLOURS[result.recommendation]};color:white;padding:18px;"
-    f"border-radius:10px;text-align:center;font-size:42px;font-weight:700'>"
-    f"{result.recommendation}</div>",
+    f"<div style='display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 8px'>"
+    f"<span style='font-size:16px;color:#5f6b6d'>Recommendation:</span>"
+    f"<span style='background:{bg};color:{fg};border:1px solid {fg}40;border-radius:999px;"
+    f"padding:4px 16px;font-size:22px;font-weight:700'>{result.recommendation}</span>"
+    f"<span style='color:{fg};font-size:15px'>{MEANING[result.recommendation]}</span></div>",
     unsafe_allow_html=True,
 )
+with st.container(border=True):
+    st.markdown("**In short**")
+    for sentence in plain_summary(result, listing):
+        st.markdown(f"- {sentence}")
 
-st.subheader("Why")
-for reason in result.reasons:
-    st.markdown(f"- {reason}")
+price = result.price
+gap = price.gap(listing.price)
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("Asking rent", f"${listing.price:,.0f}")
+m2.metric("Our estimate", "n/a" if price.reference_rent is None else f"${price.reference_rent:,.0f}",
+          delta=None if gap is None else f"{gap:+.0%} vs estimate", delta_color="inverse")
+m3.metric("Personal fit", "n/a" if result.fit.score is None else f"{result.fit.score:.0%}")
+m4.metric("Similar flats found", price.n_comparables)
 
-fit_col, price_col = st.columns(2)
+tab_price, tab_fit, tab_options, tab_details = st.tabs(
+    ["Price explained", "Personal fit", "What each option means", "Technical details"])
 
-with fit_col:
-    st.subheader("Personal fit")
-    score = result.fit.score
-    st.metric("Fit score (verifiable criteria)", "n/a" if score is None else f"{score:.2f}")
+# ---------------------------------------------------------------------------
+# Price: Ridge drivers (why this estimate) and KNN comparables (who we compare with)
+# ---------------------------------------------------------------------------
+with tab_price:
+    if not price.evidence_sufficient:
+        st.warning("Too few similar flats nearby: no price judgement is made. "
+                   "The estimate below is indicative only.")
+    left, right = st.columns(2)
+
+    with left:
+        st.markdown("##### Why we estimate this rent")
+        drivers = price_drivers(get_price_assessor(), listing)
+        st.caption(f"A typical listing in the data asks about **${drivers.baseline_rent:,.0f}**. "
+                   "Each bar shows how one feature of this flat moves the estimate up or down "
+                   f"(Ridge regression), ending at **${drivers.reference_rent:,.0f}**.")
+        d = drivers.drivers.assign(
+            direction=lambda x: np.where(x["effect_usd"] >= 0, "raises rent", "lowers rent"),
+            label=lambda x: x["effect_usd"].map(lambda v: f"{v:+,.0f} $"))
+        bars = alt.Chart(d).mark_bar().encode(
+            x=alt.X("effect_usd:Q", title="Effect on the estimate (USD / month)"),
+            y=alt.Y("feature:N", sort=None, title=None),
+            color=alt.Color("direction:N", title=None,
+                            scale=alt.Scale(domain=["raises rent", "lowers rent"],
+                                            range=["#e07a5f", "#81b29a"])),
+            tooltip=["feature", alt.Tooltip("effect_usd:Q", format="+,.0f", title="USD"),
+                     alt.Tooltip("factor:Q", format=".2f", title="x factor")],
+        )
+        text = bars.mark_text(align="left", dx=4).encode(text="label:N", color=alt.value("gray"))
+        st.altair_chart((bars + text).properties(height=230), width="stretch")
+
+    with right:
+        st.markdown("##### The most similar flats nearby")
+        comp = price.comparables
+        info = comparables_summary(comp, listing)
+        if info:
+            where = {"city": listing.cityname, "state": f"the state of {listing.state}"}.get(
+                price.level, "the data")
+            st.caption(
+                f"The {info['n']} flats in {where} closest in size, bedrooms and bathrooms "
+                f"(k-nearest neighbours) ask between **${info['low']:,.0f}** and "
+                f"**${info['high']:,.0f}**, median **${info['median']:,.0f}**. "
+                f"{info['cheaper_share']:.0%} of them are cheaper than this flat.")
+            points = comp.assign(kind="similar flat")[["square_feet", "price", "kind", "title"]]
+            this = pd.DataFrame([{"square_feet": listing.square_feet, "price": listing.price,
+                                  "kind": "this flat", "title": "This listing"}])
+            scatter = alt.Chart(pd.concat([points, this])).mark_circle().encode(
+                x=alt.X("square_feet:Q", title="Floor area (sq ft)", scale=alt.Scale(zero=False)),
+                y=alt.Y("price:Q", title="Asking rent (USD)", scale=alt.Scale(zero=False)),
+                color=alt.Color("kind:N", title=None,
+                                scale=alt.Scale(domain=["this flat", "similar flat"],
+                                                range=["#e07a5f", "#9aa9bb"])),
+                size=alt.Size("kind:N", scale=alt.Scale(domain=["this flat", "similar flat"],
+                                                        range=[260, 80]), legend=None),
+                tooltip=["title", "square_feet", "price"],
+            )
+            st.altair_chart(scatter.properties(height=230), width="stretch")
+        else:
+            st.info("No similar flats found in the data.")
+
+    if info:
+        st.markdown("##### Closest matches")
+        cards = st.columns(min(5, info["n"]))
+        for card, (_, row) in zip(cards, comp.head(5).iterrows()):
+            with card.container(border=True):
+                st.markdown(f"**${row['price']:,.0f}**")
+                st.caption(f"{row['square_feet']:,.0f} sq ft · {row['bedrooms']:.0f} bd · "
+                           f"{row['bathrooms']:g} ba  \n{row['cityname']}")
+
+# ---------------------------------------------------------------------------
+# Personal fit
+# ---------------------------------------------------------------------------
+with tab_fit:
     rows = [{
         "criterion": criterion_label(r.criterion),
         "weight": r.weight,
@@ -217,51 +310,58 @@ with fit_col:
     } for r in result.fit.breakdown]
     if rows:
         breakdown = pd.DataFrame(rows)
+        st.caption("How well the flat meets each wish (1 = fully). Wishes with a higher weight "
+                   "count more in the fit score.")
         st.bar_chart(breakdown.dropna(subset=["satisfaction"]).set_index("criterion")["satisfaction"],
                      horizontal=True, y_label="", x_label="satisfaction (0 to 1)")
-        st.dataframe(breakdown, hide_index=True, width="stretch")
     if result.fit.unverifiable:
         st.warning("Not stated in the listing, left out of the score: "
                    + ", ".join(criterion_label(c) for c in result.fit.unverifiable))
 
-with price_col:
-    st.subheader("Price position")
-    price = result.price
-    a, b, c = st.columns(3)
-    a.metric("Asking rent", f"${listing.price:,.0f}")
-    gap = price.gap(listing.price)
-    b.metric("Reference rent", "n/a" if price.reference_rent is None else f"${price.reference_rent:,.0f}",
-             delta=None if gap is None else f"{gap:+.0%} vs reference", delta_color="inverse")
-    c.metric("Comparables", price.n_comparables)
-    if price.evidence_sufficient:
-        st.markdown(f"Position: **{price.position.replace('_', ' ')}**")
-    else:
-        st.warning("Insufficient comparable evidence: no price judgement is made. "
-                   "Any reference shown is indicative only.")
+# ---------------------------------------------------------------------------
+# Prognosis
+# ---------------------------------------------------------------------------
+with tab_options:
+    st.caption("Expected consequences for financial protection (U1), opportunity preservation (U2) "
+               "and search effort (U3). The decision remains yours.")
+    cols = st.columns(len(result.prognosis.options))
+    for col, option in zip(cols, result.prognosis.options):
+        with col.container(border=True):
+            st.markdown(f"**{option.label}**")
+            for c in option.consequences:
+                st.markdown(f"- *{UTILITY_NAMES[c.utility].capitalize()} ({c.utility})*: {c.text}")
+    st.markdown("**Uncertainty behind this assessment**")
+    for note in result.prognosis.uncertainty:
+        st.markdown(f"- {note}")
+    st.caption(result.prognosis.scope)
+
+# ---------------------------------------------------------------------------
+# Technical details: everything the decision is based on
+# ---------------------------------------------------------------------------
+with tab_details:
+    st.markdown(f"**Rule applied:** {result.rule}")
+    for reason in result.reasons:
+        st.markdown(f"- {reason}")
+    st.markdown("**Price model**")
     st.caption(price.method)
-
-st.subheader("Comparable listings used")
-if price.n_comparables:
-    show = ["title", "price", "square_feet", "bedrooms", "bathrooms", "cityname", "state",
-            "listed_at", "distance"]
-    st.dataframe(price.comparables[[c for c in show if c in price.comparables]],
-                 hide_index=True, width="stretch")
-    st.caption("Closest first. The reference rent is estimated from all prepared listings, "
-               "so it need not equal the median of these comparables.")
-else:
-    st.info("No comparable listings found in the dataset.")
-
-st.subheader("What each option means for you")
-st.caption("Expected consequences for financial protection (U1), opportunity preservation (U2) "
-           "and search effort (U3). The decision remains yours.")
-for option in result.prognosis.options:
-    with st.container(border=True):
-        st.markdown(f"**{option.label}**")
-        for c in option.consequences:
-            st.markdown(f"- *{UTILITY_NAMES[c.utility].capitalize()} ({c.utility})*: {c.text}")
-st.markdown("**Uncertainty behind this assessment**")
-for note in result.prognosis.uncertainty:
-    st.markdown(f"- {note}")
-st.caption(result.prognosis.scope)
+    a, b, c = st.columns(3)
+    a.metric("Evidence level", price.level)
+    b.metric("Mean distance of comparables",
+             "n/a" if price.mean_distance is None else f"{price.mean_distance:.2f}",
+             help=f"Evidence is sufficient when {config.KNN_K} comparables are found and their "
+                  f"mean standardised distance is at most {config.MAX_MEAN_DISTANCE}.")
+    c.metric("Evidence sufficient", "yes" if price.evidence_sufficient else "no")
+    st.markdown("**Ridge drivers** (multiplicative factor on the estimate vs a typical listing)")
+    st.dataframe(drivers.drivers.round(3), hide_index=True, width="stretch")
+    if rows:
+        st.markdown("**Fit breakdown** (weighted sum model)")
+        st.dataframe(breakdown, hide_index=True, width="stretch")
+    if price.n_comparables:
+        st.markdown("**Comparable listings** (closest first)")
+        show = ["title", "price", "square_feet", "bedrooms", "bathrooms", "cityname", "state",
+                "listed_at", "distance"]
+        st.dataframe(comp[[c for c in show if c in comp]], hide_index=True, width="stretch")
+        st.caption("The estimate comes from a Ridge model fitted on all prepared listings, "
+                   "so it need not equal the median of these comparables.")
 
 st.info(DATA_CAVEAT)
