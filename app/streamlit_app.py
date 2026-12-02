@@ -275,14 +275,17 @@ with tab_price:
             this = pd.DataFrame([{"square_feet": listing.square_feet, "price": listing.price,
                                   "kind": "this flat", "title": "This listing"}])
             scatter = alt.Chart(pd.concat([points, this])).mark_circle().encode(
-                x=alt.X("square_feet:Q", title="Floor area (sq ft)", scale=alt.Scale(zero=False)),
-                y=alt.Y("price:Q", title="Asking rent (USD)", scale=alt.Scale(zero=False)),
+                x=alt.X("square_feet:Q", title="Floor area (sq ft)", scale=alt.Scale(zero=False, padding=30),
+                      axis=alt.Axis(format=",.0f", tickMinStep=10)),
+                y=alt.Y("price:Q", title="Asking rent (USD)", scale=alt.Scale(zero=False),
+                      axis=alt.Axis(format="$,.0f")),
                 color=alt.Color("kind:N", title=None,
                                 scale=alt.Scale(domain=["this flat", "similar flat"],
                                                 range=["#e07a5f", "#9aa9bb"])),
                 size=alt.Size("kind:N", scale=alt.Scale(domain=["this flat", "similar flat"],
                                                         range=[260, 80]), legend=None),
-                tooltip=["title", "square_feet", "price"],
+                tooltip=["title", alt.Tooltip("square_feet:Q", format=",.0f", title="sq ft"),
+                         alt.Tooltip("price:Q", format="$,.0f", title="rent")],
             )
             st.altair_chart(scatter.properties(height=230), width="stretch")
         else:
