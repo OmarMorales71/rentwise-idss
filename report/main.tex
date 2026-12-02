@@ -1095,18 +1095,9 @@ of real, similar listings provides the second.
 
 \subsection{Method and Rationale}
 
-Ridge regression is a linear regression whose coefficients are penalised
-by their squared magnitude. Given the training listings, it finds the
-coefficients $\boldsymbol{\beta}$ that solve
-\begin{equation}
-  \hat{\boldsymbol{\beta}} = \arg\min_{\boldsymbol{\beta}}
-  \;\lVert \mathbf{y} - \mathbf{X}\boldsymbol{\beta} \rVert_2^2
-  + \alpha \lVert \boldsymbol{\beta} \rVert_2^2,
-  \label{eq:ridge}
-\end{equation}
-where $\mathbf{y}$ contains the logarithm of the monthly asking rents,
-$\mathbf{X}$ the input features of the listings, and $\alpha \geq 0$ the
-strength of the penalty.
+Ridge regression is a linear regression with a penalty on the size of its
+coefficients, whose strength is set by the hyperparameter $\alpha$. It is
+fitted on the logarithm of the monthly asking rent.
 
 Three properties make it suitable for the reference asking rent. First, the
 location is encoded with one indicator per city, and many cities have only a
