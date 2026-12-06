@@ -44,6 +44,7 @@ rentwise-idss/
 │   ├── compare_price_models.py   model selection (validation) and comparison (test)
 │   ├── calibrate_parameters.py   d_max, price bands, sensitivity analysis (validation)
 │   ├── evaluate_test.py          final evaluation on the test set
+│   ├── validate_system.py        bootstrap, rent-level bias, second period, overpricing detection, joint sensitivity, timing
 │   ├── run_use_cases.py          runs the use cases of the report (results/use_cases.md)
 │   ├── plot_satisfaction.py      figure of the satisfaction functions
 │   └── _common.py, _renters.py   data periods, metrics, simulated renters
@@ -60,7 +61,7 @@ rentwise-idss/
 ├── results/               generated reports of the validation scripts
 ├── app/
 │   └── streamlit_app.py   Streamlit user interface (Task 8)
-├── tests/                 pytest tests of the price assessment, fit, rules, prognosis and use cases
+├── tests/                 pytest tests of the price assessment, fit, rules, rule-base verification, system properties, prognosis and use cases
 ├── report/
 ├── README.md
 ├── data_and_tools_selection.md
