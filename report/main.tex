@@ -1777,6 +1777,162 @@ part of this drift, because they are derived from gaps that already contain
 it, but a reference built from historical data will always lag behind a
 rising market.
 
+\section{Verification and Complementary Validation}
+\label{sec:complementary-validation}
+
+The results above validate each component on one test period. This section
+adds the checks that a single test score cannot give: that the rule base is
+correct over its whole input space, that the accuracy figures are not an
+accident of the test listings, that the reference is calibrated across rent
+levels and over a second period, that the price assessment detects
+overpricing, and that the knowledge-based parameters are stable when they
+move together. The checks are produced by \texttt{validate\_system.py} and
+by the tests of the repository, with the parameters of
+\Cref{sec:validation-results}; no value is chosen here.
+
+\subsection{Verification of the Knowledge Base}
+\label{sec:kb-verification}
+
+The recommendation rules depend only on an abstract state of the
+assessment: whether a non-negotiable criterion fails or cannot be
+verified, whether the price evidence is sufficient (and, if not, whether
+there are too few comparables or they are too dissimilar), the price
+position, and the personal fit. The tests enumerate all 480 combinations of
+these, with fit values on both sides of each threshold, and check on every
+one of them the following properties, stated from \Cref{ch:decisions}
+rather than from the order of the rules:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Completeness and consistency:} every state receives exactly
+  one class and one rule, and they agree (R1 and R2 give Skip, R3 Review, R4
+  Shortlist).
+  \item \textbf{Shortlist} is given if and only if no non-negotiable
+  criterion fails or is unknown, the evidence is sufficient, the asking rent
+  is in line with or below the reference, and the fit is good.
+  \item \textbf{Skip} is given if and only if a non-negotiable criterion
+  fails, the fit is very low, or the rent is significantly above the
+  reference with sufficient evidence.
+  \item \textbf{Safety (U2):} insufficient evidence and an unverifiable
+  non-negotiable criterion never cause a Skip by themselves.
+  \item \textbf{No dead rule:} each of the four rules and each of the three
+  classes is reached by some state.
+\end{itemize}
+
+The complete system is then checked on real listings, each assessed for a
+random renter, through the same entry point as the interface. Since the
+correct class is unknown, the tests check relations between two
+assessments that must hold whatever that class is: a higher asking rent
+never improves the recommendation, a higher budget never worsens it,
+learning that a wanted amenity or a pet policy is present never worsens it,
+and multiplying all weights by the same factor leaves the personal fit
+unchanged. Unusual but valid inputs are assessed without error: a city and
+state absent from the data lead to Review with no price judgement, a renter
+with no preferences receives Review, and listings beyond the range of the
+data receive a finite reference. All 553 tests pass.
+
+\subsection{Uncertainty of the Accuracy}
+
+The test set is one sample of listings. Over 1,000 bootstrap resamples of
+the test listings for which every model gives a reference, the 95\%
+interval of the MAPE of Ridge is 17.5--18.3\%, against 26.1--27.3\% for the
+naive baseline and 22.7--23.8\% for the median of the comparables. The
+paired difference is 8.8 points against the naive baseline (interval
+8.3--9.3) and 5.3 points against KNN (4.8--5.8). Neither interval contains
+zero, so the advantage of Ridge does not depend on the particular listings
+of December 2019.
+
+\subsection{Calibration across Rent Levels}
+
+A reference that over-estimates cheap apartments and under-estimates
+expensive ones would bias the price position by rent level. Grouped by
+quintile of the reference, the median signed gap on the test set ranges
+from +1.0\% to +6.7\%, close to the overall drift of +3.7\%, and the share
+of listings significantly above the reference ranges from 4.9\% to 9.4\%:
+the reference is not biased by rent level. Grouped by quintile of the asking
+rent instead, the cheapest fifth of the listings is below its reference in
+39\% of the cases and the most expensive fifth significantly above it in
+18\%. This is the expected effect of grouping by the quantity being
+predicted: an apartment advertised at a high rent for its size and
+location is, by definition, expensive relative to its reference. It means
+that price-based Skips fall mostly on the expensive listings of each market,
+which is what the price assessment is meant to detect, but also where
+quality not recorded in the data is most likely to justify the rent.
+
+\subsection{A Second Out-of-Time Period}
+
+The test evaluation rests on one month. The same system, fitted on the
+15,067 listings of December 2018 and applied to the 27,468 listings of
+February 2019, gives a MAPE of 24.6\% against 32.5\% for the naive baseline.
+The error is higher than on the test set, because the system is fitted on
+fewer listings and covers fewer cities (71.5\% of the listings have
+sufficient evidence, against 86.8\%), but Ridge keeps its advantage. With
+the bands calibrated on September--November 2019, 47.8\% of the listings
+with sufficient evidence are in line with their reference and 5.8\% are
+significantly above it, close to the 49\% and 10\% targeted: the bands
+transfer to a period on which nothing was calibrated.
+
+\subsection{Detection of Overpricing}
+\label{sec:detection}
+
+Financial protection (U1) requires that an overpriced listing be flagged,
+but no listing in the data is known to be overpriced. The ability to detect
+overpricing is therefore measured by injecting it: the asking rent of every
+test listing with sufficient evidence is raised by a known markup, everything
+else unchanged. Since neither Ridge nor KNN uses the asking rent, the
+markup only moves the gap. Table~\ref{tab:detection} gives the share of
+listings then flagged, for all listings and for those that are in line with
+their reference at their real rent.
+
+\begin{table}[H]
+\centering
+\caption{Share of test listings flagged by the price assessment after
+raising their asking rent by a known markup (listings with sufficient
+evidence). ``Flagged'' means moderately or significantly above the
+reference; ``Skip'' means significantly above, which causes a Skip by R2.}
+\label{tab:detection}
+\small
+\begin{tabular}{l rr rr}
+\toprule
+& \multicolumn{2}{c}{\textbf{All listings}} &
+\multicolumn{2}{c}{\textbf{Listings in line at the real rent}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Markup} & \textbf{Flagged} & \textbf{Skip} & \textbf{Flagged} & \textbf{Skip}\\
+\midrule
++0\%  & 29.3\% & 6.7\%  & --      & --\\
++10\% & 45.1\% & 12.1\% & 28.8\%  & 0.0\%\\
++20\% & 62.9\% & 20.1\% & 61.3\%  & 0.0\%\\
++30\% & 76.2\% & 31.0\% & 85.5\%  & 3.1\%\\
++40\% & 85.7\% & 43.6\% & 100.0\% & 26.1\%\\
++50\% & 91.0\% & 57.5\% & 100.0\% & 51.4\%\\
++75\% & 97.1\% & 82.6\% & 100.0\% & 97.1\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A fairly priced listing whose rent is raised by 20\% is flagged for a
+closer look in 61\% of the cases, and by 40\% in every case; it is skipped
+on price alone only from a markup of about 40--50\%. The price assessment
+therefore protects the renter against gross overpricing and points out
+moderate overpricing through Review, but does not reject a listing for an
+overpricing of 10--20\%. This is the counterpart of the wide bands of
+\Cref{sec:results-bands}, which keep the false alarms at the real asking
+rents low.
+
+\subsection{Joint Sensitivity of the Knowledge-based Parameters}
+
+The analysis of \Cref{sec:results-kb} moves one parameter at a time. To
+capture interactions, 100 random draws set all six parameters at once on the
+same 10,000 simulated assessments. When each parameter moves at most one
+step of its grid, the share of Review ranges from 40.2\% to 54.6\% (median
+47.4\%) and the class changes for at most 9.9\% of the assessments (median
+5.7\%), so the stability condition of \Cref{sec:calibration-criteria} still
+holds when the parameters move together. When each parameter can take any
+value of its grid, up to 17.2\% of the assessments change class and the
+share of Review can reach 60.1\%, mostly through the two personal-fit
+thresholds. The recommendations are therefore robust to small errors in the
+parameters, but the fit thresholds should not be changed by large steps
+without recalibration.
+
 \section{Limitations and Reliability}
 \label{sec:limitations}
 
@@ -1805,15 +1961,21 @@ flags depends on the composition of the period assessed.
 for correctness.} Without real renters and known correct recommendations,
 the analysis shows only that the recommendations are not dominated by Review
 and do not depend critically on the exact values of the parameters. The
-simulated renters are a documented assumption, the two conditions are
-choices of the team derived from the objectives of \Cref{ch:domain}, and
-the one-at-a-time analysis does not capture interactions between
-parameters. Validating the recommendations with real renters is left for
+simulated renters are a documented assumption, and the two conditions are
+choices of the team derived from the objectives of \Cref{ch:domain}. The
+joint perturbation of \Cref{sec:complementary-validation} covers
+interactions only within the grids of the calibration. Validating the recommendations with real renters is left for
 future work (\Cref{ch:future}).
 
-\paragraph{One temporal split.} The models are selected on one validation
-period and tested on one month. The hyperparameters of the Random Forest
-were not tuned, so its comparison with Ridge is indicative.
+\paragraph{Few temporal periods.} The models are selected on one validation
+period and tested on one month, with a second check on February 2019; the
+data do not contain enough collection periods for a full rolling
+evaluation. The hyperparameters of the Random Forest were not tuned, so its
+comparison with Ridge is indicative.
+
+\paragraph{Moderate overpricing is not rejected.} A fair listing must be
+about 40--50\% too expensive before the price alone causes a Skip
+(\Cref{sec:detection}); smaller overpricing leads at most to Review.
 
 These limits are the reason why the recommendation remains a support to the
 renter's decision (\Cref{ch:decisions}). A renter should look closer at a
@@ -2486,21 +2648,25 @@ personal fit, the recommendation, and the prognosis through a single entry
 point. The interface contains no decision logic of its own, and the
 validation scripts call the same code as the interface, so the results of
 \Cref{ch:validation} describe the behaviour that the renter sees. The
-repository contains 49 automated tests. They check every satisfaction
+repository contains 553 automated tests. They check every satisfaction
 function at the limits of its tolerance band, the Weighted Sum Model, the
-veto, every recommendation rule, the prognosis rules, and the two safety
-properties of the rule base: an unverifiable non-negotiable criterion leads
-to Review and not to Skip, and insufficient comparable evidence never
-leads to a price-based Skip. All tests pass.
+veto, every recommendation rule and the prognosis rules; they verify the
+rule base over all 480 combinations of its inputs, including its
+completeness and its two safety properties; and they check on real listings
+that the recommendation responds in the right direction to the asking rent,
+the budget, and newly stated information, and that unusual inputs are
+handled without error (\Cref{sec:kb-verification}). All tests pass.
 In the five use cases of \Cref{ch:usecases}, which trigger all four
 recommendation rules and both feedback loops of the second decision, the
 eight assessments produced the expected class.
 
 \paragraph{Response time.} The price models are fitted once, when the
 interface starts: loading the 87,452 prepared listings and fitting Ridge and
-the KNN standardisation take less than one second. Assessing a listing then
-takes about 8~ms (median over 200 listings, 95th percentile 9~ms), measured
-on a standard laptop. The result is therefore available immediately, and the
+the KNN standardisation take about 0.25~s. Assessing a listing for a renter,
+from the price assessment to the prognosis, then takes 7.4~ms (median over
+200 test listings, 95th percentile 8.2~ms), and the price assessment of the
+7,141 test listings in one batch takes 0.4~s, measured by
+\texttt{validate\_system.py} on a standard laptop. The result is therefore available immediately, and the
 renter can revise the preferences and see the new recommendation without
 waiting.
 
@@ -2558,8 +2724,9 @@ Financial protection (U1) & Partially achieved &
 Non-negotiable criteria act as a veto and the personal fit penalises
 partial shortfalls. Clearly overpriced listings are detected with
 sufficient evidence (6.7\% of the test listings with sufficient evidence
-are significantly above their reference), but the price judgement cannot detect overpricing below
-the width of the bands (\Cref{sec:results-bands}).\\
+are significantly above their reference). A fair listing made 40\% more
+expensive is always flagged, but overpricing of 10--20\% leads at most to
+Review (\Cref{sec:detection}).\\
 \addlinespace
 Opportunity preservation (U2) & Achieved within the design &
 Skip is issued only by R1 and R2. Unstated criteria are excluded from the
@@ -2630,7 +2797,7 @@ evidence.
   wide; small differences in value are not detected.
   \item \textbf{Knowledge-based parameters validated for stability only.}
   The tolerance bands and fit thresholds were checked on simulated renters,
-  one parameter at a time; they are not validated against real decisions.
+  one at a time and jointly; they are not validated against real decisions.
   \item \textbf{No evaluation with real renters.} Neither the quality of the
   recommendations nor the usability of the interface has been measured with
   users.
@@ -2979,7 +3146,7 @@ and this report:
   processed data: \nolinkurl{apartments_clean.csv} and the cleaning report
   \nolinkurl{cleaning_report.md};
   \item \texttt{results/}: the generated reports of the model comparison,
-  the calibration, and the test evaluation;
+  the calibration, the test evaluation, and the complementary validation;
   \item \texttt{report/}: this report and its figures;
   \item \texttt{pyproject.toml} and \texttt{uv.lock}: the dependencies.
 \end{itemize}
@@ -3003,6 +3170,7 @@ uv run pytest
 uv run python scripts/compare_price_models.py
 uv run python scripts/calibrate_parameters.py
 uv run python scripts/evaluate_test.py
+uv run python scripts/validate_system.py
 uv run python scripts/plot_satisfaction.py
 \end{lstlisting}
 
