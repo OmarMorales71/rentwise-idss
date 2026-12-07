@@ -1,8 +1,7 @@
 \documentclass[12pt,a4paper]{report}
 
 % ============================================================
-% OVERLEAF TEMPLATE — PRACTICAL WORK 3 (IDSS)
-% Compile with pdfLaTeX. Replace all [PLACEHOLDERS].
+% PRACTICAL WORK 3 - INTELLIGENT DECISION SUPPORT SYSTEMS
 % ============================================================
 
 % ---------- Packages ----------
@@ -32,14 +31,14 @@
 \usepackage{titlesec}
 \usepackage{float}
 
-% ---------- Project metadata: EDIT THESE ----------
-\newcommand{\worktitle}{[Full title of your IDSS project]}
-\newcommand{\teamnumber}{[Team number]}
+% ---------- Project metadata ----------
+\newcommand{\worktitle}{RentWise: An Intelligent Decision Support System for Selecting Rental Homes}
+\newcommand{\teamnumber}{P5}
 \newcommand{\course}{Intelligent Decision Support Systems}
 \newcommand{\degree}{Master in Artificial Intelligence}
 \newcommand{\institution}{UPC -- URV -- UB}
-\newcommand{\semester}{Fall semester [YEAR]}
-\newcommand{\submissiondate}{[Submission date]}
+\newcommand{\semester}{Fall semester 2026}
+\newcommand{\submissiondate}{14 December 2026}
 
 % ---------- Formatting ----------
 \definecolor{linkblue}{RGB}{20,70,125}
@@ -50,7 +49,7 @@
   citecolor=linkblue,
   urlcolor=linkblue,
   pdftitle={\worktitle},
-  pdfauthor={[Team members]}
+  pdfauthor={Eniko Beke, Omar Morales, Ines Chebbi, Lars Heimann}
 }
 \onehalfspacing
 \setlength{\parskip}{0.35em}
@@ -109,11 +108,10 @@
   \vspace{0.5cm}
   \begin{tabular}{c}
     \textbf{Team members}\\[0.2cm]
-    [Full name 1]\\
-    {[Full name 2]}\\
-    {[Full name 3]}\\
-    {[Full name 4]}\\
-    {[Full name 5, if applicable]}
+    Eniko Beke\\
+    Omar Morales\\
+    Ines Chebbi\\
+    Lars Heimann
   \end{tabular}
   \vfill
   {\large \submissiondate\par}
@@ -121,12 +119,43 @@
 
 \pagenumbering{roman}
 \chapter*{Abstract}
-[Write a concise summary of the problem domain, the decision-making problem, the proposed IDSS, the data and methods used, the main results, and the conclusions.]
+RentWise is an intelligent decision support system for renters who need to
+compare an apartment listing with their budget, housing requirements, and
+the local rental market. The system combines a data-driven price assessment
+with an explicit knowledge-based component. A Ridge model estimates a
+reference asking rent, while K-nearest neighbours (KNN) retrieves comparable
+listings and provides evidence for the price position. A weighted personal
+fit model evaluates budget, floor area, bedrooms, bathrooms, amenities, and
+pet policies; a weight of 1.0 makes a requirement non-negotiable. Rules then
+combine price position, personal fit, and evidence quality into a
+Shortlist, Review, or Skip recommendation. Missing information is reported
+as uncertainty and leads to Review rather than automatic failure. The
+prototype uses the UCI Apartment for Rent Classified dataset, a Streamlit
+interface, and an explainable prognosis that describes the consequences of
+the renter's next action. On the held-out December 2019 test period, the
+Ridge reference achieved 17.9\% MAPE and the system produced 28.7\%
+Shortlist, 41.8\% Review, and 29.5\% Skip recommendations for simulated
+renters. The results show that the prototype supports transparent screening
+decisions, while current-market accuracy and real-user validation remain
+future work.
 
-\textbf{Keywords:} Intelligent Decision Support System; [domain]; [method]; [data-driven model]; [knowledge-based component].
+\textbf{Keywords:} Intelligent Decision Support System; rental housing;
+KNN; Ridge regression; weighted satisfaction; explainable recommendation.
 
 \chapter*{Team Contributions}
-[Briefly summarize how the work was coordinated and how the members contributed. The detailed task assignment and time sheet are provided in \cref{ch:teamwork}.]
+The team defined the rental-home decision problem and architecture
+collaboratively, then divided the implementation and report work into
+data preparation, data-driven modelling, knowledge-based reasoning,
+validation, interface development, and final documentation. Eniko Beke
+coordinated the project start, architecture and preprocessing documentation,
+chapter refactoring, presentation, Canvas, and final report assembly. Omar
+Morales developed the data pipeline, Ridge and KNN price assessment, and the
+knowledge-based integration. Ines Chebbi led the complementary validation,
+evaluation, and conclusions. Lars Heimann developed the user-facing demo,
+interface improvements, and explainability of the recommendations. Changes
+were integrated on the main branch and reviewed together before delivery.
+The detailed task assignment and time sheets are provided in
+\cref{ch:teamwork}.
 
 \tableofcontents
 \listoffigures
