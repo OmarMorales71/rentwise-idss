@@ -2908,7 +2908,17 @@ the following improvements, ordered from the data to the user.
 \chapter{Project Planning: Gantt Diagram}
 \label{ch:gantt}
 
-[Explain the project phases, milestones, dependencies, and how the work was planned. Adapt the dates and tasks below.]
+The project was organised in sequential but overlapping phases. The team
+first agreed on the rental-home decision problem, the influence diagram, and
+the required data and tools. Data preparation and architecture were then
+developed in parallel with the first report chapters. Model development and
+the knowledge-based component were integrated before the interface and use
+cases were finalised. The last phase combined complementary validation,
+report assembly, presentation preparation, and the final demonstration.
+Dependencies were managed through the main branch: the data-driven models
+depend on the cleaned dataset, the recommendation rules depend on the price
+and fit assessments, and the evaluation and report depend on the integrated
+prototype.
 
 \begin{figure}[H]
 \centering
@@ -2924,7 +2934,7 @@ the following improvements, ordered from the data to the user.
   bar label font=\small,
   group label font=\small\bfseries
 ]{1}{10}
-  \gantttitle{Project timeline (replace periods with actual dates)}{10}\\
+  \gantttitle{Project timeline (project weeks)}{10}\\
   \gantttitlelist{1,...,10}{1}\\
   \ganttgroup{Planning and analysis}{1}{2}\\
   \ganttbar{Domain and decision definition}{1}{2}\\
@@ -2938,7 +2948,7 @@ the following improvements, ordered from the data to the user.
   \ganttbar{Report and presentation}{8}{10}\\
   \ganttbar{Demo and final delivery}{10}{10}
 \end{ganttchart}
-\caption{Illustrative Gantt diagram. Update the timeline to reflect the team's actual plan and execution.}
+\caption{Project plan from problem definition through validation and final delivery.}
 \label{fig:gantt}
 \end{figure}
 
@@ -2948,7 +2958,6 @@ the following improvements, ordered from the data to the user.
 \chapter{Tasks Assignment and Team Responsibilities}
 \label{ch:teamwork}
 
-[Describe how responsibilities were distributed, how the team coordinated work, and how integration and review were handled.]
 
 \begin{longtable}{p{3.2cm} p{2.5cm} p{7cm}}
 \caption{Task assignment and responsibilities.}\label{tab:responsibilities}\\
@@ -2960,11 +2969,10 @@ the following improvements, ordered from the data to the user.
 \textbf{Team member} & \textbf{Role} & \textbf{Assigned tasks and responsibilities}\\
 \midrule
 \endhead
-{[Member 1]} & [Role] & [Tasks]\\
-{[Member 2]} & [Role] & [Tasks]\\
-{[Member 3]} & [Role] & [Tasks]\\
-{[Member 4]} & [Role] & [Tasks]\\
-{[Member 5, if applicable]} & [Role] & [Tasks]\\
+Eniko Beke & Project coordination and report assembly & Project kick-off, task split, architecture and preprocessing documentation, chapter refactoring, presentation, Canvas, Gantt and final report synchronization.\\
+Omar Morales & Data and IDSS implementation & Dataset and tools, preprocessing, Ridge and KNN price assessment, knowledge-based integration, architecture, and prototype scenarios.\\
+Ines Chebbi & Validation and evaluation & Complementary validation, rule-base verification, model evaluation, sensitivity analysis, and evaluation conclusions.\\
+Lars Heimann & Interface and explainability & Streamlit interface, demo scenarios, comparable-listing explanations, UI improvements, and presentation demonstration.\\
 \bottomrule
 \end{longtable}
 
