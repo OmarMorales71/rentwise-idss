@@ -67,7 +67,7 @@ function PriceGauge({ r }: { r: Assessment }) {
         ))}
         <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: x(ref) }}>
           <div className="h-5 w-px bg-foreground/50" />
-          <div className="absolute top-6 -translate-x-1/2 whitespace-nowrap text-[11px] text-muted-foreground">Estimate {usd(ref)}</div>
+          <div className="absolute top-6 -translate-x-1/2 whitespace-nowrap text-[11px] text-muted-foreground">RentWise estimate {usd(ref)}</div>
         </div>
         <div className="absolute -top-7 -translate-x-1/2" style={{ left: x(p.asking_rent) }}>
           <div className="whitespace-nowrap rounded bg-foreground px-1.5 py-0.5 text-[11px] font-medium text-background">Asking {usd(p.asking_rent)}</div>
@@ -84,7 +84,7 @@ export function PriceCard({ r }: { r: Assessment }) {
   return (
     <Card>
       <CardHeader title="Is the price fair?"
-        info={<>Estimate: Ridge regression on 2019 asking rents (floor area, rooms, city, state). The verdict is only given when kNN finds enough similar flats nearby. Based on {p.n_comparables} similar flats in {p.level === "city" ? r.listing.cityname : r.listing.state}.</>}
+        info={<>RentWise estimate: Ridge regression on 2019 asking rents (floor area, rooms, city, state). The verdict is only given when kNN finds enough similar flats nearby. Based on {p.n_comparables} similar flats in {p.level === "city" ? r.listing.cityname : r.listing.state}.</>}
         action={pos ? <Badge tone={POS_TONE[pos]}>{POSITION_LABEL[pos]} · {pct(p.gap, true)}</Badge> : <Badge tone="warn">Not enough data</Badge>} />
       <CardBody className="pt-1"><PriceGauge r={r} /></CardBody>
     </Card>
@@ -115,14 +115,14 @@ export function DriversCard({ r }: { r: Assessment }) {
       <CardBody className="pt-3">
         {top && <p className="mb-4 text-sm text-muted-foreground">Biggest factor: <span className="text-foreground">{driverText(top.feature, r.listing)}</span> ({top.effect_usd > 0 ? "+" : "−"}{usd(Math.abs(top.effect_usd))} a month)</p>}
         <div className="text-sm">
-          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b pb-2">
+          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,15rem)_1fr_5rem] items-center gap-3 border-b pb-2">
             <span className="text-muted-foreground">Average flat in the entire dataset</span><span />
             <span className="text-right font-medium tabular-nums">{usd(d.baseline_rent)}</span>
           </div>
           {items.map((i) => {
             const up = i.effect_usd > 0, w = `${(Math.abs(i.effect_usd) / max) * 50}%`;
             return (
-              <div key={i.feature} className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b py-2">
+              <div key={i.feature} className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,15rem)_1fr_5rem] items-center gap-3 border-b py-2">
                 <span>{driverText(i.feature, r.listing)}</span>
                 <div className="relative h-2">
                   <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
@@ -132,8 +132,8 @@ export function DriversCard({ r }: { r: Assessment }) {
               </div>
             );
           })}
-          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 pt-2">
-            <span className="font-medium">Our estimate</span><span />
+          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,15rem)_1fr_5rem] items-center gap-3 pt-2">
+            <span className="font-medium">RentWise estimate</span><span />
             <span className="text-right font-semibold tabular-nums">{usd(d.reference_rent)}</span>
           </div>
         </div>

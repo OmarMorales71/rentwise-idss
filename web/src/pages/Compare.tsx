@@ -110,7 +110,7 @@ export function ComparePage() {
                       <tbody className="[&_td]:border-t [&_td]:py-2">
                         <Row label="Recommendation" cells={results.map((r) => <Badge tone={REC[r.recommendation].tone}>{r.recommendation}</Badge>)} />
                         <Row label="Asking rent" cells={results.map((r) => usd(r.price.asking_rent))} />
-                        <Row label="Estimate" cells={results.map((r) => usd(r.price.reference_rent))} />
+                        <Row label="RentWise estimate" cells={results.map((r) => usd(r.price.reference_rent))} />
                         <Row label="Price position" cells={results.map((r) => <span>{pct(r.price.gap, true)} <span className="text-xs text-muted-foreground">{r.price.position ? POSITION_LABEL[r.price.position] : "few data"}</span></span>)} />
                         <Row label="Rent per sq ft" cells={results.map((r) => usd(r.listing.price / r.listing.square_feet, 2))} />
                         <Row label="Size" cells={results.map((r) => `${r.listing.bedrooms} bd · ${r.listing.bathrooms} ba · ${num(r.listing.square_feet)} sq ft`)} />
@@ -126,17 +126,17 @@ export function ComparePage() {
                   </CardBody>
                 </Card>
                 <Card>
-                  <CardHeader title="Asking rent vs estimate" />
+                  <CardHeader title="Asking rent vs RentWise estimate" />
                   <CardBody className="h-64">
                     <ResponsiveContainer>
-                      <BarChart data={results.map((r, i) => ({ name: names[i], Asking: r.price.asking_rent, Estimate: Math.round(r.price.reference_rent ?? 0) }))}>
+                      <BarChart data={results.map((r, i) => ({ name: names[i], Asking: r.price.asking_rent, "RentWise estimate": Math.round(r.price.reference_rent ?? 0) }))}>
                         <CartesianGrid vertical={false} stroke="var(--border)" />
                         <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} />
                         <YAxis tickFormatter={(v) => usd(v)} tickLine={false} axisLine={false} fontSize={11} width={64} />
                         <Tooltip formatter={(v) => usd(Number(v))} cursor={{ fill: "var(--muted)" }} />
                         <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
                         <Bar dataKey="Asking" fill="var(--chart)" fillOpacity={0.85} radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="Estimate" fill="var(--chart)" fillOpacity={0.3} radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="RentWise estimate" fill="var(--chart)" fillOpacity={0.3} radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </CardBody>

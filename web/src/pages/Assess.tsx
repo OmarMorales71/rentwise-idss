@@ -68,11 +68,9 @@ function Kpis() {
   const p = r.price, pos = p.position;
   const tone = pos === "below" || pos === "in_line" ? "good" : pos === "moderately_above" ? "warn" : pos ? "bad" : undefined;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3">
       <Stat label="Asking rent" value={usd(p.asking_rent)} sub={`${usd(p.asking_rent / r.listing.square_feet, 2)}/sq ft`} />
-      <Stat label="Estimate" value={usd(p.reference_rent)} info="Typical 2019 asking rent for a flat like this (Ridge regression)." />
-      <Stat label="Price position" value={pct(p.gap, true)} tone={tone} sub={pos ? POSITION_LABEL[pos] : "Not enough data"} />
-      <Stat label="Personal fit" value={pct(r.fit.score)} tone={r.fit.score == null ? undefined : r.fit.score >= 0.7 ? "good" : r.fit.score >= 0.4 ? "warn" : "bad"} sub={`${r.fit.breakdown.filter((b) => (b.satisfaction ?? 0) >= 1).length}/${r.fit.breakdown.length} wishes met`} />
+      <Stat label="RentWise estimate" value={usd(p.reference_rent)} tone={tone} sub={pos ? `${pct(p.gap, true)} · ${POSITION_LABEL[pos]}` : "Not enough data to judge"} info="Typical 2019 asking rent for a flat like this (Ridge regression)." />
     </div>
   );
 }

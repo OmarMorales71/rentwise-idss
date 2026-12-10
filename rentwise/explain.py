@@ -134,7 +134,7 @@ def plain_summary(result: Assessment, listing: Listing) -> list[str]:
     gap = price.gap(listing.price)
     if price.evidence_sufficient and price.position is not None and gap is not None:
         out.append(f"At ${listing.price:,.0f} the rent is {abs(gap):.0%} "
-                   f"{'above' if gap >= 0 else 'below'} our estimate of "
+                   f"{'above' if gap >= 0 else 'below'} the RentWise estimate of "
                    f"${price.reference_rent:,.0f}, which is {POSITION_TEXT[price.position]}.")
     else:
         out.append("There are too few similar flats nearby to judge the price reliably.")
