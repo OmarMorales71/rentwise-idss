@@ -113,11 +113,11 @@ export function PriceCard({ r }: { r: Assessment }) {
   const p = r.price;
   const pos = p.position;
   return (
-    <Card>
+    <Card className="flex flex-col">
       <CardHeader title="Is the price fair?"
         info={<>RentWise estimate: Ridge regression on 2019 asking rents (floor area, rooms, city, state). The verdict is only given when kNN finds enough similar flats nearby. Based on {p.n_comparables} similar flats in {p.level === "city" ? r.listing.cityname : r.listing.state}.</>}
         action={pos ? <Badge tone={POS_TONE[pos]}>{POSITION_LABEL[pos]} · {pct(p.gap, true)}</Badge> : <Badge tone="warn">Not enough data</Badge>} />
-      <CardBody className="pt-1"><PriceGauge r={r} /></CardBody>
+      <CardBody className="flex flex-1 flex-col justify-center pt-1"><PriceGauge r={r} /></CardBody>
     </Card>
   );
 }
