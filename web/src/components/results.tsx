@@ -111,12 +111,12 @@ export function DriversCard({ r }: { r: Assessment }) {
   return (
     <Card>
       <CardHeader title="How we estimate the rent"
-        info="Ridge regression trained on 2019 US asking rents. It starts from the average flat in the data and adjusts for location, size and rooms. Each step shows how much one feature of this flat changes the estimate compared with the average flat." />
+        info="Ridge regression trained on 2019 US asking rents. It starts from the average flat in the entire dataset and adjusts for location, size and rooms. Each step shows how much one feature of this flat changes the estimate compared with the average flat." />
       <CardBody className="pt-3">
         {top && <p className="mb-4 text-sm text-muted-foreground">Biggest factor: <span className="text-foreground">{driverText(top.feature, r.listing)}</span> ({top.effect_usd > 0 ? "+" : "−"}{usd(Math.abs(top.effect_usd))} a month)</p>}
         <div className="text-sm">
           <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b pb-2">
-            <span className="text-muted-foreground">Average flat in the data</span><span />
+            <span className="text-muted-foreground">Average flat in the entire dataset</span><span />
             <span className="text-right font-medium tabular-nums">{usd(d.baseline_rent)}</span>
           </div>
           {items.map((i) => {
