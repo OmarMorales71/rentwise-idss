@@ -112,7 +112,7 @@ export function MarketPage() {
               <CardBody className="space-y-2">
                 {m.amenity_share.map((a) => (
                   <div key={a.criterion} className="grid grid-cols-[8rem_1fr_2.5rem] items-center gap-3 text-sm">
-                    <span className="truncate capitalize">{a.label}</span>
+                    <span className="truncate first-letter:uppercase">{a.label}</span>
                     <div className="h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-foreground/70" style={{ width: `${a.share * 100}%` }} /></div>
                     <span className="text-right text-xs tabular-nums text-muted-foreground">{pct(a.share)}</span>
                   </div>

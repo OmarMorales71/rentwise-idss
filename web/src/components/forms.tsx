@@ -61,7 +61,7 @@ export function ListingForm({ meta, value, onChange, compact }: { meta: Meta | n
                 {(meta?.amenities ?? []).map((a) => (
                   <button key={a.criterion} type="button"
                     onClick={() => { const s = new Set(amen); s.has(a.criterion) ? s.delete(a.criterion) : s.add(a.criterion); set({ amenities: [...s] }); }}
-                    className={cn("rounded-md border px-2 py-0.5 text-xs capitalize transition cursor-pointer", amen.has(a.criterion) ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-muted")}>
+                    className={cn("rounded-md border px-2 py-0.5 text-xs first-letter:uppercase transition cursor-pointer", amen.has(a.criterion) ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-muted")}>
                     {a.label}
                   </button>
                 ))}
@@ -82,7 +82,7 @@ function WeightRow({ label, weight, onWeight, children, onRemove }: { label: str
   return (
     <div className={cn("py-3 transition", weight === 0 && "opacity-50")}>
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium capitalize">{label}</span>
+        <span className="text-sm font-medium first-letter:uppercase">{label}</span>
         {weight >= 1 && <Tip content="Must have: failing it means Skip."><Lock className="size-3.5 text-muted-foreground" /></Tip>}
         <span className="ml-auto text-xs text-muted-foreground">{IMPORTANCE(weight)}</span>
         {onRemove && <button onClick={onRemove} className="text-muted-foreground hover:text-foreground cursor-pointer"><X className="size-3.5" /></button>}

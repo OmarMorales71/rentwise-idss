@@ -158,7 +158,7 @@ export function FitCard({ r }: { r: Assessment }) {
           const veto = f.vetoes.includes(x.criterion);
           return (
             <div key={x.criterion} className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-3 text-sm">
-              <div className="flex items-center gap-1.5 truncate capitalize">
+              <div className="flex items-center gap-1.5 truncate first-letter:uppercase">
                 {x.non_negotiable && <Lock className="size-3 shrink-0 text-muted-foreground" />}{x.label}
               </div>
               <div className="relative h-1.5 overflow-hidden rounded-full bg-muted">
