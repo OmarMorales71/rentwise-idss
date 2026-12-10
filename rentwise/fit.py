@@ -58,6 +58,18 @@ def yes_no_satisfaction(value: bool | None) -> float | None:
     return 1.0 if value else 0.0
 
 
+def location_satisfaction(cityname: str, state: str, place: str) -> float:
+    """1 in the wished city (or state), 0.5 elsewhere in the wished state, 0 otherwise."""
+    city, _, st = place.rpartition(",")
+    st, city = st.strip().upper(), city.strip().lower()
+    same_state = state.strip().upper() == st
+    if not city:  # only a state was given
+        return 1.0 if same_state else 0.0
+    if same_state and cityname.strip().lower() == city:
+        return 1.0
+    return 0.5 if same_state else 0.0
+
+
 def satisfaction(listing: Listing, pref: Preference) -> float | None:
     """Degree to which `listing` satisfies one preference."""
     c = pref.criterion
@@ -73,6 +85,8 @@ def satisfaction(listing: Listing, pref: Preference) -> float | None:
         return yes_no_satisfaction(listing.cats_allowed)
     if c == "dogs":
         return yes_no_satisfaction(listing.dogs_allowed)
+    if c == "location":
+        return location_satisfaction(listing.cityname, listing.state, pref.place)
     # Amenity: unknown when the ad has no amenity list at all.
     if listing.amenities is None:
         return None

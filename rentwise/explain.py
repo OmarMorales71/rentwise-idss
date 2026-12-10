@@ -63,10 +63,11 @@ def price_drivers(assessor: RidgeKnnPriceAssessor, listing: Listing) -> PriceDri
     def contributions(frame: pd.DataFrame) -> pd.DataFrame:
         x = frame[KNN_ATTRIBUTES + ["state"]].assign(
             city=_city_key(frame["cityname"], frame["state"]))
+        # Keep the one-hot matrix sparse: densifying it for all training
+        # listings (rows x cities) takes several GB of memory.
         z = features.transform(x)
-        z = z.toarray() if hasattr(z, "toarray") else np.asarray(z)
-        terms = z * ridge.coef_
-        return pd.DataFrame({g: terms[:, groups == g].sum(axis=1) for g in GROUP_LABELS})
+        return pd.DataFrame({g: np.asarray(z[:, groups == g] @ ridge.coef_[groups == g]).ravel()
+                             for g in GROUP_LABELS})
 
     # The training mean is the same for every listing: compute it once per model.
     train_mean = getattr(assessor, "_explain_train_mean", None)
@@ -133,7 +134,7 @@ def plain_summary(result: Assessment, listing: Listing) -> list[str]:
     gap = price.gap(listing.price)
     if price.evidence_sufficient and price.position is not None and gap is not None:
         out.append(f"At ${listing.price:,.0f} the rent is {abs(gap):.0%} "
-                   f"{'above' if gap >= 0 else 'below'} our estimate of "
+                   f"{'above' if gap >= 0 else 'below'} the RentWise estimate of "
                    f"${price.reference_rent:,.0f}, which is {POSITION_TEXT[price.position]}.")
     else:
         out.append("There are too few similar flats nearby to judge the price reliably.")

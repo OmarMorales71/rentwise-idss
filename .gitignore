@@ -261,3 +261,11 @@ dataset/raw/*.7z
 # Generated / downloaded locally, rebuilt by scripts/clean_dataset.py
 dataset/raw/*.zip
 dataset/processed/*.csv
+
+# Web app
+web/node_modules/
+web/server.log
+web/server.pid
+api.log
+api.pid
+.worktrees/

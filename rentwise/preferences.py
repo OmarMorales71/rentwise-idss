@@ -24,13 +24,48 @@ NUMERIC_CRITERIA = ["budget", "square_feet", "bedrooms", "bathrooms"]
 # Pet criteria: "the listing must allow cats / dogs".
 PET_CRITERIA = ["cats", "dogs"]
 
-ALL_CRITERIA = NUMERIC_CRITERIA + AMENITY_CRITERIA + PET_CRITERIA
+# Location criterion: "the flat should be in this city (or state)".
+LOCATION_CRITERIA = ["location"]
+
+ALL_CRITERIA = NUMERIC_CRITERIA + AMENITY_CRITERIA + PET_CRITERIA + LOCATION_CRITERIA
+
+
+# Descriptive amenity names, so that it is clear where each amenity is.
+AMENITY_LABELS = {
+    "amenity_ac": "air conditioning",
+    "amenity_alarm": "alarm system",
+    "amenity_basketball": "basketball court on site",
+    "amenity_cable_or_satellite": "cable or satellite TV connection",
+    "amenity_clubhouse": "residents' clubhouse",
+    "amenity_dishwasher": "dishwasher in the flat",
+    "amenity_doorman": "doorman in the building",
+    "amenity_elevator": "elevator in the building",
+    "amenity_fireplace": "fireplace in the flat",
+    "amenity_garbage_disposal": "kitchen waste disposal unit",
+    "amenity_gated": "gated community",
+    "amenity_golf": "golf course nearby or on site",
+    "amenity_gym": "gym in the building",
+    "amenity_hot_tub": "hot tub on site",
+    "amenity_internet_access": "internet included",
+    "amenity_luxury": "luxury finishes",
+    "amenity_parking": "parking space",
+    "amenity_patio_deck": "patio, deck or balcony",
+    "amenity_playground": "playground on site",
+    "amenity_pool": "swimming pool on site",
+    "amenity_refrigerator": "fridge included",
+    "amenity_storage": "extra storage room",
+    "amenity_tennis": "tennis court on site",
+    "amenity_tv": "TV included",
+    "amenity_view": "nice view",
+    "amenity_washer_dryer": "washing machine and dryer",
+    "amenity_wood_floors": "wooden floors",
+}
 
 
 def criterion_label(criterion: str) -> str:
-    """Human-readable name, e.g. 'amenity_washer_dryer' -> 'washer dryer'."""
+    """Human-readable name, e.g. 'amenity_gym' -> 'gym in the building'."""
     labels = {"budget": "budget", "square_feet": "floor area", "cats": "cats allowed",
-              "dogs": "dogs allowed"}
+              "dogs": "dogs allowed", "location": "location", **AMENITY_LABELS}
     if criterion in labels:
         return labels[criterion]
     return criterion.removeprefix("amenity_").replace("_", " ")
@@ -87,11 +122,13 @@ class Preference:
     target: the budget in USD, the minimum floor area / bedrooms / bathrooms.
         Ignored for amenities and pets ("the listing must have / allow it").
     weight: importance in [0, 1]; 1.0 means non-negotiable.
+    place: for the location criterion only, "City, ST" or a state code "ST".
     """
 
     criterion: str
     target: float | None = None
     weight: float = 0.5
+    place: str | None = None
 
     def __post_init__(self) -> None:
         if self.criterion not in ALL_CRITERIA:
@@ -100,6 +137,8 @@ class Preference:
             raise ValueError(f"Weight must be in [0, 1], got {self.weight}")
         if self.criterion in NUMERIC_CRITERIA and self.target is None:
             raise ValueError(f"Criterion {self.criterion!r} needs a target value")
+        if self.criterion == "location" and not (self.place or "").strip():
+            raise ValueError("Criterion 'location' needs a place (\"City, ST\" or \"ST\")")
 
     @property
     def non_negotiable(self) -> bool:
