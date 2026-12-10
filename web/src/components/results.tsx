@@ -3,7 +3,7 @@ import { CheckCircle2, CircleHelp, Lock, XCircle } from "lucide-react";
 import { CircleMarker, MapContainer, TileLayer, Tooltip as MapTip } from "react-leaflet";
 import type { Assessment } from "@/api";
 import { Badge, Card, CardBody, CardHeader, InfoTip, Tip } from "@/components/ui";
-import { cn, num, pct, usd } from "@/lib";
+import { cap, cn, num, pct, usd } from "@/lib";
 
 export const REC = {
   Shortlist: { tone: "good" as const, icon: CheckCircle2, title: "Shortlist it", color: "var(--good)" },
@@ -105,7 +105,7 @@ function driverText(feature: string, l: Assessment["listing"]) {
 
 export function DriversCard({ r }: { r: Assessment }) {
   const d = r.price.drivers;
-  const items = d.items.filter((i) => Math.abs(i.effect_usd) >= 1);
+  const items = d.items.filter((i) => Math.abs(i.effect_usd) >= 1).sort((a, b) => Math.abs(b.effect_usd) - Math.abs(a.effect_usd));
   const max = Math.max(1, ...items.map((i) => Math.abs(i.effect_usd)));
   const top = items[0];
   return (
@@ -113,17 +113,17 @@ export function DriversCard({ r }: { r: Assessment }) {
       <CardHeader title="How we estimate the rent"
         info="Ridge regression trained on 2019 US asking rents. It starts from the average flat in the data and adjusts for location, size and rooms. Each step shows how much one feature of this flat changes the estimate compared with the average flat." />
       <CardBody className="pt-3">
-        {top && <p className="mb-4 text-sm text-muted-foreground">Biggest factor: <span className="text-foreground">{driverText(top.feature, r.listing).toLowerCase()}</span> {top.effect_usd > 0 ? "adds" : "takes off"} {usd(Math.abs(top.effect_usd))} a month.</p>}
+        {top && <p className="mb-4 text-sm text-muted-foreground">Biggest factor: <span className="text-foreground">{driverText(top.feature, r.listing)}</span> ({top.effect_usd > 0 ? "+" : "−"}{usd(Math.abs(top.effect_usd))} a month)</p>}
         <div className="text-sm">
-          <div className="grid grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b pb-2">
+          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b pb-2">
             <span className="text-muted-foreground">Average flat in the data</span><span />
             <span className="text-right font-medium tabular-nums">{usd(d.baseline_rent)}</span>
           </div>
           {items.map((i) => {
             const up = i.effect_usd > 0, w = `${(Math.abs(i.effect_usd) / max) * 50}%`;
             return (
-              <div key={i.feature} className="grid grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b py-2">
-                <span className="truncate">{driverText(i.feature, r.listing)}</span>
+              <div key={i.feature} className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b py-2">
+                <span>{driverText(i.feature, r.listing)}</span>
                 <div className="relative h-2">
                   <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
                   <div className={cn("absolute inset-y-0 rounded-sm", up ? "left-1/2 bg-bad/70" : "right-1/2 bg-good/80")} style={{ width: w }} />
@@ -132,7 +132,7 @@ export function DriversCard({ r }: { r: Assessment }) {
               </div>
             );
           })}
-          <div className="grid grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 pt-2">
+          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 pt-2">
             <span className="font-medium">Our estimate</span><span />
             <span className="text-right font-semibold tabular-nums">{usd(d.reference_rent)}</span>
           </div>
@@ -157,9 +157,9 @@ export function FitCard({ r }: { r: Assessment }) {
           const s = x.satisfaction;
           const veto = f.vetoes.includes(x.criterion);
           return (
-            <div key={x.criterion} className="grid grid-cols-[minmax(0,9rem)_1fr_3rem] items-center gap-3 text-sm">
+            <div key={x.criterion} className="grid grid-cols-[minmax(0,12rem)_1fr_3rem] items-center gap-3 text-sm">
               <div className="flex items-center gap-1.5 truncate first-letter:uppercase">
-                {x.non_negotiable && <Lock className="size-3 shrink-0 text-muted-foreground" />}{x.label}
+                {x.non_negotiable && <Lock className="size-3 shrink-0 text-muted-foreground" />}{cap(x.label)}
               </div>
               <div className="relative h-1.5 overflow-hidden rounded-full bg-muted">
                 {s == null
@@ -212,25 +212,25 @@ export function ComparablesCard({ r }: { r: Assessment }) {
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Flat</th>
                 <th className="px-2 text-right font-medium">Size</th>
-                <th className="px-2 text-right font-medium">Match</th>
+                <th className="hidden px-2 text-right font-medium sm:table-cell">Match</th>
                 <th className="px-3 text-right font-medium">Rent</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
               <tr className="border-t bg-muted/50 font-medium">
-                <td className="px-3 py-2">This flat</td>
+                <td className="whitespace-nowrap px-3 py-2">This flat</td>
                 <td className="whitespace-nowrap px-2 text-right">{r.listing.bedrooms} bd · {num(r.listing.square_feet)} ft²</td>
-                <td className="px-2 text-right text-muted-foreground">–</td>
+                <td className="hidden px-2 text-right text-muted-foreground sm:table-cell">–</td>
                 <td className="px-3 text-right">{usd(r.listing.price)}</td>
               </tr>
               {c.map((x, i) => (
                 <tr key={x.id} onMouseEnter={() => setHover(x.id)} onMouseLeave={() => setHover(null)} className={cn("border-t", hover === x.id && "bg-muted")}>
                   <td className="whitespace-nowrap px-3 py-2"><Tip content={x.title}><span>#{i + 1}</span></Tip></td>
                   <td className="whitespace-nowrap px-2 text-right text-muted-foreground">{x.bedrooms} bd · {num(x.square_feet)} ft²</td>
-                  <td className="px-2 text-right text-muted-foreground">{pct(1 / (1 + x.distance))}</td>
+                  <td className="hidden px-2 text-right text-muted-foreground sm:table-cell">{pct(1 / (1 + x.distance))}</td>
                   <td className="whitespace-nowrap px-3 text-right">
                     {usd(x.price)}
-                    {ref > 0 && <span className="ml-1.5 text-[11px] text-muted-foreground">{pct((x.price - ref) / ref, true)}</span>}
+                    {ref > 0 && <span className="ml-1.5 hidden text-[11px] text-muted-foreground sm:inline">{pct((x.price - ref) / ref, true)}</span>}
                   </td>
                 </tr>
               ))}

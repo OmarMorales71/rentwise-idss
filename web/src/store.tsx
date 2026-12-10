@@ -33,7 +33,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = React.useState<Preference[]>([]);
   const [saved, setSaved] = React.useState<Saved[]>(() => load("rentwise.saved", []));
   React.useEffect(() => keep("rentwise.saved", saved), [saved]);
-  const save = (n?: string) => setSaved((s) => [...s, { id: `${Date.now()}`, name: n ?? name ?? listingName(listing), listing }]);
+  const save = (n?: string) => { const nm = n ?? name ?? listingName(listing); setListingName(nm); setSaved((s) => [...s, { id: `${Date.now()}`, name: nm, listing }]); };
   const unsave = (id: string) => setSaved((s) => s.filter((x) => x.id !== id));
   const [result, setResult] = React.useState<Assessment | null>(null);
   const [loading, setLoading] = React.useState(false);

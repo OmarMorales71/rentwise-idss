@@ -4,7 +4,7 @@ import { api, type Market } from "@/api";
 import { useApp } from "@/store";
 import { Button, Card, CardBody, CardHeader, Field, Segmented, Skeleton, Stat } from "@/components/ui";
 import { LocationFields } from "@/components/forms";
-import { num, pct, usd } from "@/lib";
+import { cap, num, pct, usd } from "@/lib";
 
 const BEDS = [{ value: "all", label: "All" }, { value: "0", label: "Studio" }, { value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4+" }];
 const BED_COLORS = ["#d4d4d4", "#a3a3a3", "#737373", "#404040", "#0a0a0a", "#0a0a0a"];
@@ -112,7 +112,7 @@ export function MarketPage() {
               <CardBody className="space-y-2">
                 {m.amenity_share.map((a) => (
                   <div key={a.criterion} className="grid grid-cols-[8rem_1fr_2.5rem] items-center gap-3 text-sm">
-                    <span className="truncate first-letter:uppercase">{a.label}</span>
+                    <span className="truncate ">{cap(a.label)}</span>
                     <div className="h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-foreground/70" style={{ width: `${a.share * 100}%` }} /></div>
                     <span className="text-right text-xs tabular-nums text-muted-foreground">{pct(a.share)}</span>
                   </div>

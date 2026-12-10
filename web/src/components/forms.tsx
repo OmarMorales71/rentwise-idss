@@ -2,7 +2,7 @@ import * as React from "react";
 import { Lock, Plus, X } from "lucide-react";
 import type { Listing, Meta, Preference } from "@/api";
 import { Field, Input, NativeSelect, Segmented, Slider, Switch, Tip } from "@/components/ui";
-import { cn } from "@/lib";
+import { cap, cn } from "@/lib";
 
 const petValue = (v: boolean | null) => (v === true ? "yes" : v === false ? "no" : "unknown");
 const petParse = (v: string) => (v === "yes" ? true : v === "no" ? false : null);
@@ -82,7 +82,7 @@ function WeightRow({ label, weight, onWeight, children, onRemove }: { label: str
   return (
     <div className={cn("py-3 transition", weight === 0 && "opacity-50")}>
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium first-letter:uppercase">{label}</span>
+        <span className="text-sm font-medium">{cap(label)}</span>
         {weight >= 1 && <Tip content="Must have: failing it means Skip."><Lock className="size-3.5 text-muted-foreground" /></Tip>}
         <span className="ml-auto text-xs text-muted-foreground">{IMPORTANCE(weight)}</span>
         {onRemove && <button onClick={onRemove} className="text-muted-foreground hover:text-foreground cursor-pointer"><X className="size-3.5" /></button>}
@@ -138,7 +138,7 @@ export function PreferencesForm({ meta, value, onChange, listing }: { meta: Meta
           <select value="" aria-label="Add a wish" className="absolute inset-0 cursor-pointer opacity-0"
             onChange={(e) => { if (e.target.value) upsert({ criterion: e.target.value, target: null, weight: 0.5 }); }}>
             <option value="" disabled>Add a wish…</option>
-            {extras.filter((c) => !byC.has(c.criterion)).map((c) => <option key={c.criterion} value={c.criterion}>{c.label}</option>)}
+            {extras.filter((c) => !byC.has(c.criterion)).map((c) => <option key={c.criterion} value={c.criterion}>{cap(c.label)}</option>)}
           </select>
         </label>
       </div>

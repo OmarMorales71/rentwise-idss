@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
 export const usd = (x: number | null | undefined, digits = 0) =>
   x == null ? "–" : x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits });
@@ -15,7 +16,7 @@ const DEMO_NAMES: Record<string, string> = {
   "UC2:1": "Riverside · dogs allowed",
   "UC2:2": "Riverside · no dogs",
   "UC3:0": "The Penthouse",
-  "UC4:0": "Harbor View · strict budget",
+  "UC4:0": "Harbor View",
   "UC4:1": "Harbor View · flexible budget",
   "UC5:0": "The Lighthouse",
 };

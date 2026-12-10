@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, BarChart3, Check, ListChecks, Lock } from "lucid
 import { useApp } from "@/store";
 import { Button, Card, NativeSelect } from "@/components/ui";
 import { PreferencesForm } from "@/components/forms";
-import { cn, usd } from "@/lib";
+import { cap, cn, usd } from "@/lib";
 import type { Meta, Preference } from "@/api";
 
 const PROFILE_NAMES: Record<string, string> = {
@@ -16,7 +16,8 @@ const PROFILE_NAMES: Record<string, string> = {
 
 const STEPS = ["Start", "Your wishes", "Review"];
 
-export function wishText(p: Preference, meta: Meta | null) {
+export function wishText(p: Preference, meta: Meta | null) { return cap(wishRaw(p, meta)); }
+function wishRaw(p: Preference, meta: Meta | null) {
   if (p.criterion === "location") return `In ${p.place}`;
   const label = [...(meta?.numeric_criteria ?? []), ...(meta?.amenities ?? []), ...(meta?.pets ?? [])].find((c) => c.criterion === p.criterion)?.label ?? p.criterion;
   if (p.target == null) return label;
@@ -54,7 +55,7 @@ export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: 
           <p className="mt-3 text-muted-foreground">RentWise checks a listing against what you need and against the rental market.</p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
             <button type="button" onClick={() => setStep(1)}
-              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-foreground p-4 text-left transition hover:bg-muted">
+              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border-2 border-foreground p-4 text-left transition hover:bg-muted">
               <ListChecks className="size-5" />
               <span className="font-medium">Set my wishes</span>
               <span className="text-sm text-muted-foreground">Location, budget, size, pets. Then check listings.</span>

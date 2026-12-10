@@ -6,7 +6,7 @@ import { useApp, type Saved } from "@/store";
 import { useDemos } from "@/pages/Assess";
 import { Badge, Button, Card, CardBody, CardHeader } from "@/components/ui";
 import { POSITION_LABEL, REC } from "@/components/results";
-import { cn, num, pct, usd } from "@/lib";
+import { cap, cn, num, pct, usd } from "@/lib";
 
 const RANK = { Shortlist: 0, Review: 1, Skip: 2 };
 const MAX = 4;
@@ -62,7 +62,7 @@ export function ComparePage() {
           {saved.length === 0 && <p className="text-sm text-muted-foreground">None yet. Use “Save” on the Assess page.</p>}
           {saved.map((s) => <Pick key={s.id} item={s} on={isOn(s)} onToggle={() => toggle(s)} onDelete={() => unsave(s.id)} />)}
         </div>
-        {compare.filter((c) => c.id.startsWith("cur-")).map((c) => (
+        {compare.filter((c) => c.id.startsWith("cur-") && !saved.some((s) => key(s) === key(c)) && !demos.some((x) => JSON.stringify(x.listing) === key(c))).map((c) => (
           <div key={c.id} className="space-y-2">
             <div className="text-xs font-medium text-muted-foreground">Current listing</div>
             <Pick item={c} on onToggle={() => toggle(c)} />
@@ -74,9 +74,9 @@ export function ComparePage() {
         </div>
       </aside>
 
-      <section className="min-w-0 space-y-4">
+      <section className="order-first min-w-0 space-y-4 lg:order-none">
         {compare.length === 0 ? (
-          <Card><CardBody className="py-16 text-center text-sm text-muted-foreground">Pick listings on the left to compare them side by side.</CardBody></Card>
+          <Card><CardBody className="py-16 text-center text-sm text-muted-foreground">Pick up to 4 listings below or on the left to compare them side by side.</CardBody></Card>
         ) : (
           <>
             {err && <p className="text-sm text-bad">{err}</p>}
@@ -154,7 +154,7 @@ export function ComparePage() {
 function Row({ label, cells, sub }: { label: string; cells: React.ReactNode[]; sub?: boolean }) {
   return (
     <tr>
-      <td className={cn("pr-4 text-muted-foreground first-letter:uppercase", sub && "pl-4 text-xs")}>{label}</td>
+      <td className={cn("pr-4 text-muted-foreground ", sub && "pl-4 text-xs")}>{cap(label)}</td>
       {cells.map((c, i) => <td key={i} className="px-3 text-right tabular-nums">{c}</td>)}
     </tr>
   );

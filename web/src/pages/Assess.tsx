@@ -4,14 +4,17 @@ import { api } from "@/api";
 import { useApp } from "@/store";
 import { Button, Card, CardBody, NativeSelect, Stat, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { ListingForm, PreferencesForm } from "@/components/forms";
-import { ComparablesCard, DriversCard, FitCard, POSITION_LABEL, PriceCard, Verdict } from "@/components/results";
+import { ComparablesCard, DriversCard, FitCard, POSITION_LABEL, PriceCard, REC, Verdict } from "@/components/results";
 import { demoName, pct, usd } from "@/lib";
+import { wishText } from "@/pages/Onboarding";
 
 /** All demo listings of the report's use cases, with short names. */
 export function useDemos() {
   const { useCases } = useApp();
   return React.useMemo(() => useCases.flatMap((uc) => uc.steps.map((s, i) => ({ key: `${uc.id}:${i}`, s, full: `${uc.id} · ${uc.name}${uc.steps.length > 1 ? ` — ${s.label}` : ""}` })))
-    .map((o, n) => ({ ...o, name: demoName(o.key.split(":")[0], +o.key.split(":")[1], n), listing: o.s.listing })), [useCases]);
+    .map((o, n) => ({ ...o, name: demoName(o.key.split(":")[0], +o.key.split(":")[1], n), listing: o.s.listing }))
+    // Some use-case steps only change the wishes: list each distinct listing once.
+    .filter((o, i, all) => all.findIndex((x) => JSON.stringify(x.listing) === JSON.stringify(o.listing)) === i), [useCases]);
 }
 
 const FIELD_NAMES: Record<string, string> = { price: "rent", square_feet: "floor area", bedrooms: "bedrooms", bathrooms: "bathrooms", cityname: "city" };
@@ -83,8 +86,9 @@ function ResultActions() {
       <div className="flex gap-2">
         <Button size="sm" variant="outline" disabled={isSaved} onClick={() => save()}>{isSaved ? <BookmarkCheck /> : <Bookmark />}{isSaved ? "Saved" : "Save"}</Button>
         <Button size="sm" onClick={() => {
-          if (!compare.some((c) => JSON.stringify(c.listing) === JSON.stringify(listing)) && compare.length < 4)
-            setCompare([...compare, { id: `cur-${Date.now()}`, name: listingName ?? "Your listing", listing }]);
+          const same = (x: { listing: unknown }) => JSON.stringify(x.listing) === JSON.stringify(listing);
+          if (!compare.some(same) && compare.length < 4)
+            setCompare([...compare, saved.find(same) ?? { id: `cur-${Date.now()}`, name: listingName ?? "Your listing", listing }]);
           setTab("compare");
         }}><Columns3 />Compare</Button>
       </div>
@@ -95,6 +99,13 @@ function ResultActions() {
 export function AssessPage() {
   const { meta, listing, setListing, prefs, setPrefs, result, loading, setListingName } = useApp();
   const [side, setSide] = React.useState("listing");
+  // Mobile: a "See result" bar while the result is below the form.
+  const [resultVisible, setResultVisible] = React.useState(false);
+  React.useEffect(() => {
+    const el = document.getElementById("result"); if (!el) return;
+    const io = new IntersectionObserver(([e]) => setResultVisible(e.isIntersecting), { rootMargin: "0px 0px -60% 0px" });
+    io.observe(el); return () => io.disconnect();
+  }, []);
   return (
     <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
       <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pb-4 lg:pr-1">
@@ -119,7 +130,13 @@ export function AssessPage() {
         </Tabs>
       </aside>
 
-      <section className="min-w-0 space-y-4">
+      {result && !resultVisible && (
+        <button type="button" onClick={() => document.getElementById("result")?.scrollIntoView({ behavior: "smooth" })}
+          className="fixed inset-x-4 bottom-4 z-[1000] flex cursor-pointer items-center justify-between rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg lg:hidden">
+          <span>{REC[result.recommendation].title}</span><span>See result ↓</span>
+        </button>
+      )}
+      <section id="result" className="min-w-0 scroll-mt-16 space-y-4 pb-16 lg:pb-0">
         {!result ? (
           <Card><CardBody className="flex flex-col items-center gap-4 py-16 text-center">
             {loading ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <>
@@ -129,7 +146,7 @@ export function AssessPage() {
               </div>
               <DemoPicker />
               {prefs.length > 0 && <div className="flex flex-wrap justify-center gap-1.5 pt-2">{[...prefs].sort((a, b) => b.weight - a.weight).map((p) => (
-                <span key={p.criterion} className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{p.weight >= 1 && <Lock className="size-3" />}{p.criterion === "location" ? p.place : p.criterion.replace("amenity_", "").replace("_", " ")}</span>
+                <span key={p.criterion} className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{p.weight >= 1 && <Lock className="size-3" />}{wishText(p, meta)}</span>
               ))}</div>}
             </>}
           </CardBody></Card>

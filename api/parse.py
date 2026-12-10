@@ -75,7 +75,8 @@ def _number(s: str) -> float:
 def _pet(text: str, animal: str) -> bool | None:
     if re.search(rf"\bno {animal}s?\b|{animal}s? not allowed|no pets", text):
         return False
-    if re.search(rf"{animal}s? (are )?(allowed|ok|okay|welcome|friendly)|{animal}[- ]friendly"
+    if re.search(rf"{animal}s?( and \w+s?)? (are )?(allowed|ok|okay|welcome|friendly)|{animal}[- ]friendly"
+                 rf"|\w+s? and {animal}s? (are )?(allowed|ok|okay|welcome)"
                  r"|pets? (are )?(allowed|ok|okay|welcome)|pet[- ]friendly", text):
         return True
     return None
