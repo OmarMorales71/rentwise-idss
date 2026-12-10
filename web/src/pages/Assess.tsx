@@ -51,7 +51,7 @@ function DemoPicker({ compact }: { compact?: boolean }) {
   if (!demos.length) return null;
   return (
     <Select value="" onValueChange={(k) => { const d = demos.find((x) => x.key === k); if (d) { setListing(d.listing); setListingName(d.name); } }}>
-      <SelectTrigger className={compact ? "h-8 w-56 text-xs" : "w-60"}><SelectValue placeholder="Or use a demo listing…" /></SelectTrigger>
+      <SelectTrigger className={compact ? "w-full" : "w-60"}><SelectValue placeholder="Or use a demo listing…" /></SelectTrigger>
       <SelectContent>{demos.map((d) => <SelectItem key={d.key} value={d.key}>{d.name}</SelectItem>)}</SelectContent>
     </Select>
   );
