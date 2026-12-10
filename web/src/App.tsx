@@ -7,13 +7,13 @@ import { MarketPage } from "./pages/Market";
 import { Onboarding } from "./pages/Onboarding";
 
 function Shell() {
-  const { tab, setTab, meta, error, compare, onboarding, setOnboarding } = useApp();
+  const { tab, setTab, meta, error, compare, onboarding, setOnboarding, setPrefs } = useApp();
   if (onboarding != null) return <Onboarding key={onboarding} startAt={onboarding} onDone={() => { setOnboarding(null); setTab("assess"); }} />;
   return (
     <Tabs value={tab} onValueChange={setTab} className="min-h-screen">
       <header className="sticky top-0 z-[1000] border-b bg-background">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
-          <div className="font-semibold tracking-tight">RentWise</div>
+          <button type="button" onClick={() => { setPrefs([]); setOnboarding(0); }} className="cursor-pointer font-semibold tracking-tight">RentWise</button>
           <TabsList className="ml-auto sm:ml-8">
             <TabsTrigger value="assess">Assess</TabsTrigger>
             <TabsTrigger value="compare">Compare{compare.length > 0 && <span className="text-xs text-muted-foreground">{compare.length}</span>}</TabsTrigger>
