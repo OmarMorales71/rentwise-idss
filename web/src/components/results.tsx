@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CheckCircle2, CircleHelp, Lock, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, CircleHelp, Lock, XCircle } from "lucide-react";
 import { CircleMarker, MapContainer, TileLayer, Tooltip as MapTip } from "react-leaflet";
 import type { Assessment } from "@/api";
 import { Badge, Card, CardBody, CardHeader, InfoTip, Tip } from "@/components/ui";
@@ -19,6 +19,36 @@ const RULE_TEXT: Record<string, string> = {
   R4: "Good fit at a fair price",
 };
 
+type Tone = "good" | "warn" | "bad" | "unknown";
+const TONE_STYLE: Record<Tone, { icon: typeof CheckCircle2; cls: string }> = {
+  good: { icon: CheckCircle2, cls: "border-good/40 bg-good/10 text-[color-mix(in_oklch,var(--good)_75%,black)]" },
+  warn: { icon: AlertCircle, cls: "border-warn/50 bg-warn/15 text-[color-mix(in_oklch,var(--warn)_60%,black)]" },
+  bad: { icon: XCircle, cls: "border-bad/40 bg-bad/10 text-[color-mix(in_oklch,var(--bad)_80%,black)]" },
+  unknown: { icon: CircleHelp, cls: "border-border bg-muted text-muted-foreground" },
+};
+
+/** Everything that drove the verdict, as coloured chips: price first, then each wish. */
+function factors(r: Assessment): { label: string; tone: Tone; lock?: boolean }[] {
+  const p = r.price, out: { label: string; tone: Tone; lock?: boolean }[] = [];
+  if (p.position) out.push({ label: `Price ${POSITION_LABEL[p.position].toLowerCase()} (${pct(p.gap, true)})`, tone: POS_TONE[p.position] });
+  else out.push({ label: "Price: too few similar flats", tone: "unknown" });
+  for (const b of [...r.fit.breakdown].sort((x, y) => y.weight - x.weight)) {
+    const s = b.satisfaction, name = cap(b.label);
+    if (s == null) out.push({ label: `${name}: ask`, tone: "unknown", lock: b.non_negotiable });
+    else out.push({ label: s >= 1 ? name : `${name} ${pct(s)}`, tone: s >= 1 ? "good" : r.fit.vetoes.includes(b.criterion) || s === 0 ? "bad" : "warn", lock: b.non_negotiable });
+  }
+  return out;
+}
+
+function Factor({ label, tone, lock }: { label: string; tone: Tone; lock?: boolean }) {
+  const { icon: I, cls } = TONE_STYLE[tone];
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-sm font-medium", cls)}>
+      <I className="size-4 shrink-0" />{label}{lock && <Lock className="size-3 opacity-70" />}
+    </span>
+  );
+}
+
 export function Verdict({ r }: { r: Assessment }) {
   const v = REC[r.recommendation];
   const Icon = v.icon;
@@ -31,13 +61,14 @@ export function Verdict({ r }: { r: Assessment }) {
             <h2 className="text-xl font-semibold tracking-tight">{v.title}</h2>
             <span className="text-sm text-muted-foreground">{RULE_TEXT[r.rule] ?? r.rule}</span>
             <InfoTip>
+              <div className="mb-2 space-y-1">{r.summary.map((x) => <p key={x}>{x}</p>)}</div>
               <div className="mb-1 font-medium">Rules applied, in order (rule {r.rule} decided):</div>
               <ol className="list-decimal space-y-0.5 pl-4">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ol>
             </InfoTip>
           </div>
-          <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-            {r.summary.slice(0, 3).map((s) => <li key={s}>{s}</li>)}
-          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {factors(r).map((f) => <Factor key={f.label} {...f} />)}
+          </div>
         </div>
       </CardBody>
     </Card>
