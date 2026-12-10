@@ -81,6 +81,23 @@ uv run pytest                                    # run the tests
 
 The app opens at http://localhost:8501. Pick an example preset in the sidebar, one per step of the use cases of the report (UC1–UC5), or enter your own listing and preferences.
 
+### Web app (recommended)
+
+Requires [uv](https://docs.astral.sh/uv/) and [Bun](https://bun.com) 1.3 or later.
+
+```bash
+uv sync
+cd web && bun install && bun start               # opens on http://localhost:3000
+```
+
+`bun start` starts the Python API (FastAPI on port 8000, via uv) and serves the React app on port 3000 in one process. `bun dev` does the same with hot reload. The app opens with a short onboarding where you set your wishes (or load a demo profile). After that it has three tabs: **Assess** (one listing against your wishes, with the verdict, price position, price drivers, similar flats on a map and the consequences of each option; demo presets for UC1–UC5), **Compare** (up to four listings against the same wishes) and **Market** (the 2019 asking rents of a city or state).
+
+The API alone: `uv run uvicorn api.main:app --port 8000`, interactive docs at http://localhost:8000/docs. Endpoints: `POST /api/assess`, `POST /api/compare`, `GET /api/meta`, `GET /api/use-cases`, `GET /api/market`. The API holds no decision logic: every result comes from one call to `assess()`.
+
+Stack: Bun 1.3 fullstack server (HTML imports bundle TSX and Tailwind with no Vite; `/api/*` is proxied to Python), React 19, TypeScript, Tailwind CSS v4, shadcn/ui-style components on Radix, Recharts and Leaflet.
+
+### Python
+
 From Python, the whole assessment is one call:
 
 ```python
