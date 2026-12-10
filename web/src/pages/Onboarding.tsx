@@ -53,16 +53,16 @@ export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: 
       {step === 0 && (
         <div className="flex flex-1 flex-col justify-center">
           <h1 className="text-3xl font-semibold tracking-tight">Is this flat worth it?</h1>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <div className="mt-8 grid gap-3">
             <button type="button" onClick={() => setStep(1)}
-              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border-2 border-foreground p-4 text-left transition hover:bg-muted">
-              <ListChecks className="size-5" />
-              <span className="font-medium">Set my wishes</span>
+              className="flex cursor-pointer items-center gap-4 rounded-lg border-2 border-foreground p-4 text-left transition hover:bg-muted">
+              <ListChecks className="size-6 shrink-0" />
+              <span><span className="block font-medium">Set my wishes</span><span className="block text-sm text-muted-foreground">Location, budget, sq ft, bedrooms, bathrooms</span></span>
             </button>
             <button type="button" onClick={() => onDone("market")}
-              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-4 text-left transition hover:bg-muted">
-              <BarChart3 className="size-5" />
-              <span className="font-medium">Explore the market first</span>
+              className="flex cursor-pointer items-center gap-4 rounded-lg border p-4 text-left transition hover:bg-muted">
+              <BarChart3 className="size-6 shrink-0" />
+              <span><span className="block font-medium">Explore the market first</span><span className="block text-sm text-muted-foreground">Typical rents by city</span></span>
             </button>
           </div>
         </div>
