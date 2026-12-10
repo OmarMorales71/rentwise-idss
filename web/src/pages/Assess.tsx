@@ -123,7 +123,7 @@ export function AssessPage() {
           </TabsContent>
           <TabsContent value="wishes">
             <Card><CardBody>
-              {prefs.length === 0 && <p className="pb-2 text-sm text-muted-foreground">No wishes yet. Without them RentWise only judges the price.</p>}
+              {prefs.length === 0 && <p className="pb-2 text-sm text-muted-foreground">No wishes yet.</p>}
               <PreferencesForm meta={meta} value={prefs} onChange={setPrefs} listing={listing} />
             </CardBody></Card>
           </TabsContent>
@@ -142,7 +142,6 @@ export function AssessPage() {
             {loading ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <>
               <div>
                 <div className="text-lg font-semibold">Check a listing</div>
-                <p className="mt-1 text-sm text-muted-foreground">Paste an ad or fill in rent, size and location on the left.</p>
               </div>
               <DemoPicker />
               {prefs.length > 0 && <div className="flex flex-wrap justify-center gap-1.5 pt-2">{[...prefs].sort((a, b) => b.weight - a.weight).map((p) => (

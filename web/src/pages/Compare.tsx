@@ -55,7 +55,6 @@ export function ComparePage() {
       <aside className="space-y-5">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Compare</h1>
-          <p className="text-sm text-muted-foreground">Pick up to {MAX} listings. They are judged against your wishes.</p>
         </div>
         <div className="space-y-2">
           <div className="text-xs font-medium text-muted-foreground">Saved listings</div>
@@ -76,7 +75,7 @@ export function ComparePage() {
 
       <section className="order-first min-w-0 space-y-4 lg:order-none">
         {compare.length === 0 ? (
-          <Card><CardBody className="py-16 text-center text-sm text-muted-foreground">Pick up to 4 listings below or on the left to compare them side by side.</CardBody></Card>
+          <Card><CardBody className="py-16 text-center text-sm text-muted-foreground">Pick up to 4 listings.</CardBody></Card>
         ) : (
           <>
             {err && <p className="text-sm text-bad">{err}</p>}

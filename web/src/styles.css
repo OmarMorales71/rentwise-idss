@@ -43,5 +43,5 @@
 }
 
 body { @apply bg-background text-foreground antialiased; font-feature-settings: "cv11", "tnum"; }
-* { @apply border-border; }
+@layer base { * { @apply border-border; } }
 .leaflet-container { font: inherit; border-radius: var(--radius-md); }

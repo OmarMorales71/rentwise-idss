@@ -41,7 +41,7 @@ export function MarketPage() {
       </div>
       {prefs.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm">
-          <span>Seen enough? Tell RentWise what you need and check a listing.</span>
+          <span>Ready to check a listing?</span>
           <Button size="sm" onClick={() => setOnboarding(1)}>Set my wishes</Button>
         </div>
       )}

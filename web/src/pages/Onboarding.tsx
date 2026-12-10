@@ -52,19 +52,16 @@ export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: 
       {step === 0 && (
         <div className="flex flex-1 flex-col justify-center">
           <h1 className="text-3xl font-semibold tracking-tight">Is this flat worth it?</h1>
-          <p className="mt-3 text-muted-foreground">RentWise checks a listing against what you need and against the rental market.</p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
             <button type="button" onClick={() => setStep(1)}
               className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border-2 border-foreground p-4 text-left transition hover:bg-muted">
               <ListChecks className="size-5" />
               <span className="font-medium">Set my wishes</span>
-              <span className="text-sm text-muted-foreground">Location, budget, size, pets. Then check listings.</span>
             </button>
             <button type="button" onClick={() => onDone("market")}
               className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-4 text-left transition hover:bg-muted">
               <BarChart3 className="size-5" />
               <span className="font-medium">Explore the market first</span>
-              <span className="text-sm text-muted-foreground">See typical rents in a city before you decide.</span>
             </button>
           </div>
         </div>
@@ -73,7 +70,6 @@ export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: 
       {step === 1 && (
         <div className="flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">What do you need?</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Set a target and drag how much it matters. Full right = must have.</p>
           <div className="mt-4"><PreferencesForm meta={meta} value={prefs} onChange={setPrefs} listing={listing} /></div>
           {useCases.length > 0 && (
             <NativeSelect className="mt-6 h-8 w-auto text-xs text-muted-foreground" value="" onChange={(e) => {
@@ -89,7 +85,6 @@ export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: 
       {step === 2 && (
         <div className="flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">Your wishes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Every listing is checked against these. You can change them any time.</p>
           <Card className="mt-6">
             <ul className="divide-y">
               {sorted.length === 0 && <li className="px-5 py-4 text-sm text-muted-foreground">No wishes yet.</li>}
