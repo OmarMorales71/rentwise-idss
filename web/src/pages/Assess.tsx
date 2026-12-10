@@ -5,7 +5,7 @@ import { useApp } from "@/store";
 import { Button, Card, CardBody, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Stat, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@/components/ui";
 import { ListingForm, PreferencesForm } from "@/components/forms";
 import { ComparablesCard, DriversCard, FitCard, POSITION_LABEL, PriceCard, REC, Verdict } from "@/components/results";
-import { demoName, pct, usd } from "@/lib";
+import { demoName, num, pct, usd } from "@/lib";
 import { wishText } from "@/pages/Onboarding";
 
 /** All demo listings of the report's use cases, with short names. */
@@ -52,7 +52,12 @@ function DemoPicker({ compact }: { compact?: boolean }) {
   return (
     <Select value="" onValueChange={(k) => { const d = demos.find((x) => x.key === k); if (d) { setListing(d.listing); setListingName(d.name); } }}>
       <SelectTrigger className={compact ? "w-full" : "w-60"}><SelectValue placeholder="Or use a demo listing…" /></SelectTrigger>
-      <SelectContent>{demos.map((d) => <SelectItem key={d.key} value={d.key}>{d.name}</SelectItem>)}</SelectContent>
+      <SelectContent className="min-w-72">{demos.map((d) => (
+        <SelectItem key={d.key} value={d.key}>
+          <span className="block font-medium">{d.name}</span>
+          <span className="block text-xs text-muted-foreground">{d.listing.cityname}, {d.listing.state} · {usd(d.listing.price)} · {d.listing.bedrooms} bd · {num(d.listing.square_feet)} sq ft</span>
+        </SelectItem>
+      ))}</SelectContent>
     </Select>
   );
 }
