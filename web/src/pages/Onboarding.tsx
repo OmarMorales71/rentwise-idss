@@ -31,6 +31,15 @@ export const importance = (w: number) => (w >= 1 ? "Must have" : w >= 0.7 ? "Ver
 export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: (tab: "assess" | "market") => void }) {
   const { meta, prefs, setPrefs, listing, useCases } = useApp();
   const [step, setStep] = React.useState(startAt);
+  // Start the wishes page with sensible defaults instead of everything on "Ignore".
+  React.useEffect(() => {
+    if (step === 1 && prefs.length === 0) setPrefs([
+      { criterion: "budget", target: 1500, weight: 0.7 },
+      { criterion: "square_feet", target: 700, weight: 0.5 },
+      { criterion: "bedrooms", target: 1, weight: 0.5 },
+      { criterion: "bathrooms", target: 1, weight: 0.3 },
+    ]);
+  }, [step]);
   const sorted = [...prefs].sort((a, b) => b.weight - a.weight);
 
   return (
