@@ -137,36 +137,50 @@ function driverText(feature: string, l: Assessment["listing"]) {
 export function DriversCard({ r }: { r: Assessment }) {
   const d = r.price.drivers;
   const items = d.items.filter((i) => Math.abs(i.effect_usd) >= 1).sort((a, b) => Math.abs(b.effect_usd) - Math.abs(a.effect_usd));
-  const max = Math.max(1, ...items.map((i) => Math.abs(i.effect_usd)));
-  const top = items[0];
+  // Running total from the average flat to the estimate: every row is one step of a waterfall.
+  let run = d.baseline_rent;
+  const steps = items.map((i) => { const from = run; run += i.effect_usd; return { ...i, from, to: run }; });
+  const hi = Math.max(d.baseline_rent, d.reference_rent, ...steps.map((s) => s.to)) * 1.05;
+  const x = (v: number) => `${(v / hi) * 100}%`;
+  const grid = "grid grid-cols-[minmax(0,8rem)_1fr_4rem] items-center gap-3 sm:grid-cols-[minmax(0,15.5rem)_1fr_4.5rem]";
+  const Bar = ({ from, to, cls }: { from: number; to: number; cls: string }) => (
+    <div className="relative h-5">
+      <div className={cn("absolute inset-y-0 rounded-sm", cls)} style={{ left: x(Math.min(from, to)), width: `calc(${x(Math.abs(to - from))} + 2px)` }} />
+    </div>
+  );
   return (
     <Card>
-      <CardHeader title="How we estimate the rent"
-        info="Ridge regression trained on 2019 US asking rents. It starts from the average flat in the entire dataset and adjusts for location, size and rooms. Each step shows how much one feature of this flat changes the estimate compared with the average flat." />
-      <CardBody className="pt-3">
-        {top && <p className="mb-4 text-sm text-muted-foreground">Biggest factor: <span className="text-foreground">{driverText(top.feature, r.listing)}</span> ({top.effect_usd > 0 ? "+" : "−"}{usd(Math.abs(top.effect_usd))} a month)</p>}
-        <div className="text-sm">
-          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,15rem)_1fr_5rem] items-center gap-3 border-b pb-2">
-            <span className="text-muted-foreground">Average flat in the entire dataset</span><span />
-            <span className="text-right font-medium tabular-nums">{usd(d.baseline_rent)}</span>
+      <CardHeader title="How RentWise estimates the rent"
+        info="Model: Ridge regression on the log of the rent, trained on 2019 US asking rents. Because it is linear, each feature changes the rent by a fixed factor, and the steps add up exactly to the estimate." />
+      <CardBody className="pt-2">
+        <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
+          RentWise starts from the average rent of all flats in the dataset. Then it adds or subtracts what each feature of this flat is worth: where it is, how big it is and how many rooms it has. The last bar is the RentWise estimate.
+        </p>
+        <div className="space-y-1.5 text-sm">
+          <div className={grid}>
+            <span className="text-muted-foreground">Average flat in the entire dataset</span>
+            <Bar from={0} to={d.baseline_rent} cls="bg-muted-foreground/30" />
+            <span className="text-right tabular-nums">{usd(d.baseline_rent)}</span>
           </div>
-          {items.map((i) => {
-            const up = i.effect_usd > 0, w = `${(Math.abs(i.effect_usd) / max) * 50}%`;
+          {steps.map((s) => {
+            const up = s.effect_usd > 0;
             return (
-              <div key={i.feature} className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,15rem)_1fr_5rem] items-center gap-3 border-b py-2">
-                <span>{driverText(i.feature, r.listing)}</span>
-                <div className="relative h-2">
-                  <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
-                  <div className={cn("absolute inset-y-0 rounded-sm", up ? "left-1/2 bg-bad/70" : "right-1/2 bg-good/80")} style={{ width: w }} />
-                </div>
-                <span className={cn("text-right tabular-nums", up ? "text-bad" : "text-good")}>{up ? "+" : "−"}{usd(Math.abs(i.effect_usd))}</span>
+              <div key={s.feature} className={grid}>
+                <span>{driverText(s.feature, r.listing)}</span>
+                <Bar from={s.from} to={s.to} cls={up ? "bg-bad/70" : "bg-good/80"} />
+                <span className={cn("text-right tabular-nums", up ? "text-bad" : "text-good")}>{up ? "+" : "−"}{usd(Math.abs(s.effect_usd))}</span>
               </div>
             );
           })}
-          <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] sm:grid-cols-[minmax(0,15rem)_1fr_5rem] items-center gap-3 pt-2">
-            <span className="font-medium">RentWise estimate</span><span />
+          <div className={cn(grid, "border-t pt-2")}>
+            <span className="font-medium">RentWise estimate</span>
+            <Bar from={0} to={d.reference_rent} cls="bg-foreground/80" />
             <span className="text-right font-semibold tabular-nums">{usd(d.reference_rent)}</span>
           </div>
+        </div>
+        <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-bad/70" />makes it more expensive</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-good/80" />makes it cheaper</span>
         </div>
       </CardBody>
     </Card>
