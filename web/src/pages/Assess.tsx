@@ -2,7 +2,7 @@ import * as React from "react";
 import { Bookmark, BookmarkCheck, Columns3, FileText, Loader2, Lock } from "lucide-react";
 import { api } from "@/api";
 import { useApp } from "@/store";
-import { Button, Card, CardBody, NativeSelect, Stat, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Button, Card, CardBody, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Stat, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@/components/ui";
 import { ListingForm, PreferencesForm } from "@/components/forms";
 import { ComparablesCard, DriversCard, FitCard, POSITION_LABEL, PriceCard, REC, Verdict } from "@/components/results";
 import { demoName, pct, usd } from "@/lib";
@@ -36,9 +36,7 @@ function PasteListing() {
   };
   return (
     <div className="space-y-2">
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3}
-        placeholder="Paste the text of a listing or a link to it"
-        className="w-full resize-y rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40" />
+      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Paste the text of a listing or a link to it" />
       <div className="flex items-center gap-3">
         <Button size="sm" variant="outline" onClick={read} disabled={busy || !text.trim()}>{busy ? <Loader2 className="animate-spin" /> : <FileText />}Read listing</Button>
         {msg && <span className={msg.ok ? "text-xs text-muted-foreground" : "text-xs text-bad"}>{msg.text}</span>}
@@ -52,13 +50,10 @@ function DemoPicker({ compact }: { compact?: boolean }) {
   const demos = useDemos();
   if (!demos.length) return null;
   return (
-    <NativeSelect value="" className={compact ? "h-8 w-auto text-xs text-muted-foreground" : "w-auto"} onChange={(e) => {
-      const d = demos.find((x) => x.key === e.target.value); if (!d) return;
-      setListing(d.listing); setListingName(d.name);
-    }}>
-      <option value="" disabled>Or use a demo listing…</option>
-      {demos.map((d) => <option key={d.key} value={d.key} title={d.full}>{d.name}</option>)}
-    </NativeSelect>
+    <Select value="" onValueChange={(k) => { const d = demos.find((x) => x.key === k); if (d) { setListing(d.listing); setListingName(d.name); } }}>
+      <SelectTrigger className={compact ? "h-8 w-56 text-xs" : "w-60"}><SelectValue placeholder="Or use a demo listing…" /></SelectTrigger>
+      <SelectContent>{demos.map((d) => <SelectItem key={d.key} value={d.key}>{d.name}</SelectItem>)}</SelectContent>
+    </Select>
   );
 }
 

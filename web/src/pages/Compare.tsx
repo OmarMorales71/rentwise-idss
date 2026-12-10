@@ -1,10 +1,10 @@
 import * as React from "react";
-import { Check, Crown, Loader2, Trash2 } from "lucide-react";
+import { Crown, Loader2, Trash2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, type Assessment } from "@/api";
 import { useApp, type Saved } from "@/store";
 import { useDemos } from "@/pages/Assess";
-import { Badge, Button, Card, CardBody, CardHeader } from "@/components/ui";
+import { Badge, Button, Card, CardBody, CardHeader, Checkbox } from "@/components/ui";
 import { POSITION_LABEL, REC } from "@/components/results";
 import { cap, cn, num, pct, usd } from "@/lib";
 
@@ -15,14 +15,14 @@ function Pick({ item, on, onToggle, onDelete }: { item: Saved; on: boolean; onTo
   const l = item.listing;
   return (
     <div className={cn("flex items-center gap-3 rounded-md border px-3 py-2 text-sm transition", on && "border-foreground")}>
-      <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-        <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on && "border-primary bg-primary text-primary-foreground")}>{on && <Check className="size-3" />}</span>
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
+        <Checkbox checked={on} onCheckedChange={onToggle} />
         <span className="min-w-0">
           <span className="block truncate font-medium">{item.name}</span>
           <span className="block text-xs text-muted-foreground">{usd(l.price)} · {l.bedrooms} bd · {num(l.square_feet)} sq ft · {l.cityname}, {l.state}</span>
         </span>
-      </button>
-      {onDelete && <button type="button" title="Remove from saved" onClick={onDelete} className="cursor-pointer text-muted-foreground hover:text-foreground"><Trash2 className="size-3.5" /></button>}
+      </label>
+      {onDelete && <Button size="icon" variant="ghost" title="Remove from saved" onClick={onDelete}><Trash2 /></Button>}
     </div>
   );
 }

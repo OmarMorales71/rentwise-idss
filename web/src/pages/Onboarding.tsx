@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ArrowLeft, ArrowRight, BarChart3, Check, ListChecks, Lock } from "lucide-react";
 import { useApp } from "@/store";
-import { Button, Card, NativeSelect } from "@/components/ui";
+import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui";
 import { PreferencesForm } from "@/components/forms";
 import { cap, cn, usd } from "@/lib";
 import type { Meta, Preference } from "@/api";
@@ -23,7 +23,8 @@ function wishRaw(p: Preference, meta: Meta | null) {
   if (p.target == null) return label;
   if (p.criterion === "budget") return `Budget up to ${usd(p.target)}`;
   if (p.criterion === "square_feet") return `At least ${p.target} sq ft`;
-  return `At least ${p.target} ${label.toLowerCase()}`;
+  const unit = label.toLowerCase();
+  return `At least ${p.target} ${p.target === 1 ? unit.replace(/s$/, "") : unit}`;
 }
 export const importance = (w: number) => (w >= 1 ? "Must have" : w >= 0.7 ? "Very important" : w >= 0.4 ? "Important" : "Nice to have");
 
@@ -72,12 +73,10 @@ export function Onboarding({ startAt = 0, onDone }: { startAt?: number; onDone: 
           <h1 className="text-2xl font-semibold tracking-tight">What do you need?</h1>
           <div className="mt-4"><PreferencesForm meta={meta} value={prefs} onChange={setPrefs} listing={listing} /></div>
           {useCases.length > 0 && (
-            <NativeSelect className="mt-6 h-8 w-auto text-xs text-muted-foreground" value="" onChange={(e) => {
-              const uc = useCases.find((u) => u.id === e.target.value); if (uc) setPrefs(uc.steps[0].preferences);
-            }}>
-              <option value="" disabled>Or fill in from a demo profile…</option>
-              {useCases.map((u, i) => <option key={u.id} value={u.id} title={u.name}>Demo profile · {PROFILE_NAMES[u.id] ?? i + 1}</option>)}
-            </NativeSelect>
+            <Select value="" onValueChange={(id) => { const uc = useCases.find((u) => u.id === id); if (uc) setPrefs(uc.steps[0].preferences); }}>
+              <SelectTrigger className="mt-6 h-8 w-64 text-xs"><SelectValue placeholder="Or fill in from a demo profile…" /></SelectTrigger>
+              <SelectContent>{useCases.map((u, i) => <SelectItem key={u.id} value={u.id}>Demo profile · {PROFILE_NAMES[u.id] ?? i + 1}</SelectItem>)}</SelectContent>
+            </Select>
           )}
         </div>
       )}

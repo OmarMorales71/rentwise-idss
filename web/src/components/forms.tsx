@@ -1,47 +1,12 @@
 import * as React from "react";
 import { Lock, Plus, X } from "lucide-react";
 import type { Listing, Meta, Preference } from "@/api";
-import { Field, Input, NativeSelect, Segmented, Slider, Switch, Tip } from "@/components/ui";
+import { Button, Combobox, Field, Input, Segmented, Slider, Switch, Tip, Toggle } from "@/components/ui";
 import { cap, cn } from "@/lib";
 
 const petValue = (v: boolean | null) => (v === true ? "yes" : v === false ? "no" : "unknown");
 const petParse = (v: string) => (v === "yes" ? true : v === "no" ? false : null);
 const PET_OPTS = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "unknown", label: "Unknown" }];
-
-/** Text input with a styled suggestion list of the cities in the data. */
-function CityInput({ value, cities, placeholder, onChange }: { value: string; cities: { city: string; n: number }[]; placeholder: string; onChange: (c: string) => void }) {
-  const [open, setOpen] = React.useState(false);
-  const [active, setActive] = React.useState(0);
-  const q = value.trim().toLowerCase();
-  const exact = cities.some((c) => c.city.toLowerCase() === q);
-  const list = (exact ? cities : cities.filter((c) => c.city.toLowerCase().includes(q))).slice(0, 8);
-  const pick = (c: string) => { onChange(c); setOpen(false); };
-  return (
-    <div className="relative">
-      <Input value={value} placeholder={placeholder} onFocus={() => { setOpen(true); setActive(0); }} onBlur={() => setOpen(false)}
-        onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(0); }}
-        onKeyDown={(e) => {
-          if (!open || !list.length) return;
-          if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, list.length - 1)); }
-          else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-          else if (e.key === "Enter") { e.preventDefault(); pick(list[active].city); }
-          else if (e.key === "Escape") setOpen(false);
-        }} />
-      {open && list.length > 0 && (
-        <ul className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-auto rounded-md border bg-card p-1 shadow-md">
-          {list.map((c, i) => (
-            <li key={c.city}>
-              <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(c.city); }} onMouseEnter={() => setActive(i)}
-                className={cn("flex w-full cursor-pointer items-center justify-between gap-3 rounded px-2 py-1.5 text-left text-sm", i === active && "bg-muted")}>
-                <span className="truncate">{c.city}</span><span className="shrink-0 text-xs text-muted-foreground">{c.n}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
 
 export function LocationFields({ meta, state, city, onChange, anyCity }: { meta: Meta | null; state: string; city: string; onChange: (state: string, city: string) => void; anyCity?: boolean }) {
   const states = meta ? Object.keys(meta.states).sort() : state ? [state] : [];
@@ -49,13 +14,13 @@ export function LocationFields({ meta, state, city, onChange, anyCity }: { meta:
   return (
     <div className="grid grid-cols-[88px_1fr] gap-3">
       <Field label="State">
-        <NativeSelect value={state} onChange={(e) => onChange(e.target.value, anyCity ? "" : meta?.states[e.target.value]?.[0]?.city ?? "")}>
-          {!state && <option value="" disabled>–</option>}
-          {states.map((s) => <option key={s}>{s}</option>)}
-        </NativeSelect>
+        <Combobox value={state} placeholder="–" searchPlaceholder="State…" options={states.map((s) => ({ value: s, label: s }))}
+          onChange={(s) => onChange(s, anyCity ? "" : meta?.states[s]?.[0]?.city ?? "")} />
       </Field>
       <Field label="City" hint={!city || cities.find((c) => c.city === city) ? undefined : "Not in the data: state used"}>
-        <CityInput value={city} cities={cities} placeholder={anyCity ? "Any city" : ""} onChange={(c) => onChange(state, c)} />
+        <Combobox value={city} placeholder={anyCity ? "Any city" : "City"} searchPlaceholder="City…" allowCustom
+          options={[...(anyCity ? [{ value: "", label: "Any city" }] : []), ...cities.map((c) => ({ value: c.city, label: c.city, hint: String(c.n) }))]}
+          onChange={(c) => onChange(state, c)} />
       </Field>
     </div>
   );
@@ -92,11 +57,10 @@ export function ListingForm({ meta, value, onChange, compact }: { meta: Meta | n
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {(meta?.amenities ?? []).map((a) => (
-                  <button key={a.criterion} type="button"
-                    onClick={() => { const s = new Set(amen); s.has(a.criterion) ? s.delete(a.criterion) : s.add(a.criterion); set({ amenities: [...s] }); }}
-                    className={cn("rounded-md border px-2 py-0.5 text-xs first-letter:uppercase transition cursor-pointer", amen.has(a.criterion) ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-muted")}>
-                    {a.label}
-                  </button>
+                  <Toggle key={a.criterion} pressed={amen.has(a.criterion)}
+                    onPressedChange={(on) => { const s = new Set(amen); on ? s.add(a.criterion) : s.delete(a.criterion); set({ amenities: [...s] }); }}>
+                    {cap(a.label)}
+                  </Toggle>
                 ))}
               </div>
             )}
@@ -166,14 +130,9 @@ export function PreferencesForm({ meta, value, onChange, listing }: { meta: Meta
           onWeight={(weight) => upsert({ criterion, target: null, weight })} onRemove={() => remove(criterion)} />
       ))}
       <div className="pt-3">
-        <label className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-medium hover:bg-muted">
-          <Plus className="size-3.5" />Add a wish
-          <select value="" aria-label="Add a wish" className="absolute inset-0 cursor-pointer opacity-0"
-            onChange={(e) => { if (e.target.value) upsert({ criterion: e.target.value, target: null, weight: 0.5 }); }}>
-            <option value="" disabled>Add a wish…</option>
-            {extras.filter((c) => !byC.has(c.criterion)).map((c) => <option key={c.criterion} value={c.criterion}>{cap(c.label)}</option>)}
-          </select>
-        </label>
+        <Combobox value="" searchPlaceholder="Amenity or pet…" onChange={(c) => c && upsert({ criterion: c, target: null, weight: 0.5 })}
+          options={extras.filter((c) => !byC.has(c.criterion)).map((c) => ({ value: c.criterion, label: cap(c.label) }))}
+          trigger={<Button size="sm" variant="outline"><Plus />Add a wish</Button>} />
       </div>
     </div>
   );
