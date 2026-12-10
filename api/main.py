@@ -24,6 +24,8 @@ from rentwise.preferences import (
 )
 from rentwise.prognosis import ACTION_LABELS, UTILITY_NAMES
 
+from api.parse import fetch_text, parse_listing
+
 DATA_CAVEAT = ("Reference rents come from 2019 US asking rents (UCI Apartment for Rent "
                "Classified). They are not current market rents or agreed prices.")
 MAX_COMPARE = 4
@@ -91,10 +93,11 @@ class PreferenceIn(BaseModel):
     criterion: str
     target: float | None = None
     weight: float = Field(default=0.5, ge=0, le=1)
+    place: str | None = None   # location criterion only: "City, ST" or "ST"
 
     def to_preference(self) -> Preference:
         try:
-            return Preference(self.criterion, self.target, self.weight)
+            return Preference(self.criterion, self.target, self.weight, self.place)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
 
@@ -238,7 +241,8 @@ def use_cases() -> list[dict]:
         "steps": [{
             "label": s.label,
             "listing": ListingIn.of(s.listing).model_dump(),
-            "preferences": [{"criterion": p.criterion, "target": p.target, "weight": p.weight}
+            "preferences": [{"criterion": p.criterion, "target": p.target, "weight": p.weight,
+                             "place": p.place}
                             for p in s.preferences],
         } for s in uc.steps],
     } for uc in USE_CASES]
@@ -306,3 +310,25 @@ def market(state: str, city: str | None = None,
                      "bedrooms": int(r.bedrooms)} for r in sample.itertuples()],
         "caveat": DATA_CAVEAT,
     }
+
+
+class ParseRequest(BaseModel):
+    text: str = ""
+    url: str | None = None
+
+
+@app.post("/api/parse")
+def parse_endpoint(req: ParseRequest) -> dict:
+    """Fill the listing form from pasted ad text or a link (best effort)."""
+    text = req.text
+    if req.url:
+        try:
+            text = fetch_text(req.url.strip())
+        except Exception as e:  # blocked, timeout, not a page...
+            raise HTTPException(422, f"Could not read that link ({type(e).__name__}). "
+                                     "Copy the ad text and paste it instead.") from e
+    if not text.strip():
+        raise HTTPException(422, "Paste the text of a listing or a link to it.")
+    df = listings()
+    cities = {st: sorted(g.unique()) for st, g in df.groupby("state")["cityname"]}
+    return parse_listing(text, cities)

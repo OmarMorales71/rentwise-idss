@@ -90,7 +90,7 @@ uv sync
 cd web && bun install && bun start               # opens on http://localhost:3000
 ```
 
-`bun start` starts the Python API (FastAPI on port 8000, via uv) and serves the React app on port 3000 in one process. `bun dev` does the same with hot reload. The app opens with a short onboarding where you set your wishes (or load a demo profile). After that it has three tabs: **Assess** (one listing against your wishes, with the verdict, price position, price drivers, similar flats on a map and the consequences of each option; demo presets for UC1–UC5), **Compare** (up to four listings against the same wishes) and **Market** (the 2019 asking rents of a city or state).
+`bun start` starts the Python API (FastAPI on port 8000, via uv) and serves the React app on port 3000 in one process. `bun dev` does the same with hot reload. The app opens with a short onboarding: set your wishes (including a location) or explore the market first. On **Assess** you paste an ad or a link (`POST /api/parse` reads it), fill in the rest, save listings and compare saved and demo listings. The app has three tabs: **Assess** (one listing against your wishes, with the verdict, price position, price drivers, similar flats on a map and the consequences of each option; demo presets for UC1–UC5), **Compare** (up to four listings against the same wishes) and **Market** (the 2019 asking rents of a city or state).
 
 The API alone: `uv run uvicorn api.main:app --port 8000`, interactive docs at http://localhost:8000/docs. Endpoints: `POST /api/assess`, `POST /api/compare`, `GET /api/meta`, `GET /api/use-cases`, `GET /api/market`. The API holds no decision logic: every result comes from one call to `assess()`.
 

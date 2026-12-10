@@ -3,7 +3,8 @@ export type Listing = {
   cityname: string; state: string; amenities: string[] | null;
   cats_allowed: boolean | null; dogs_allowed: boolean | null;
 };
-export type Preference = { criterion: string; target: number | null; weight: number };
+export type Preference = { criterion: string; target: number | null; weight: number; place?: string | null };
+export type ParseResult = { found: Partial<Listing>; missing: string[] };
 export type Criterion = { criterion: string; label: string };
 export type Meta = {
   states: Record<string, { city: string; n: number }[]>;
@@ -66,6 +67,7 @@ export const api = {
   useCases: () => call<UseCase[]>("/api/use-cases"),
   assess: (listing: Listing, preferences: Preference[]) => call<Assessment>("/api/assess", { listing, preferences }),
   compare: (listings: Listing[], preferences: Preference[]) => call<Assessment[]>("/api/compare", { listings, preferences }),
+  parse: (input: { text?: string; url?: string }) => call<ParseResult>("/api/parse", input),
   market: (state: string, city?: string, bedrooms?: number) => {
     const q = new URLSearchParams({ state });
     if (city) q.set("city", city);

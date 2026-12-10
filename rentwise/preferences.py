@@ -24,13 +24,16 @@ NUMERIC_CRITERIA = ["budget", "square_feet", "bedrooms", "bathrooms"]
 # Pet criteria: "the listing must allow cats / dogs".
 PET_CRITERIA = ["cats", "dogs"]
 
-ALL_CRITERIA = NUMERIC_CRITERIA + AMENITY_CRITERIA + PET_CRITERIA
+# Location criterion: "the flat should be in this city (or state)".
+LOCATION_CRITERIA = ["location"]
+
+ALL_CRITERIA = NUMERIC_CRITERIA + AMENITY_CRITERIA + PET_CRITERIA + LOCATION_CRITERIA
 
 
 def criterion_label(criterion: str) -> str:
     """Human-readable name, e.g. 'amenity_washer_dryer' -> 'washer dryer'."""
     labels = {"budget": "budget", "square_feet": "floor area", "cats": "cats allowed",
-              "dogs": "dogs allowed"}
+              "dogs": "dogs allowed", "location": "location"}
     if criterion in labels:
         return labels[criterion]
     return criterion.removeprefix("amenity_").replace("_", " ")
@@ -87,11 +90,13 @@ class Preference:
     target: the budget in USD, the minimum floor area / bedrooms / bathrooms.
         Ignored for amenities and pets ("the listing must have / allow it").
     weight: importance in [0, 1]; 1.0 means non-negotiable.
+    place: for the location criterion only, "City, ST" or a state code "ST".
     """
 
     criterion: str
     target: float | None = None
     weight: float = 0.5
+    place: str | None = None
 
     def __post_init__(self) -> None:
         if self.criterion not in ALL_CRITERIA:
@@ -100,6 +105,8 @@ class Preference:
             raise ValueError(f"Weight must be in [0, 1], got {self.weight}")
         if self.criterion in NUMERIC_CRITERIA and self.target is None:
             raise ValueError(f"Criterion {self.criterion!r} needs a target value")
+        if self.criterion == "location" and not (self.place or "").strip():
+            raise ValueError("Criterion 'location' needs a place (\"City, ST\" or \"ST\")")
 
     @property
     def non_negotiable(self) -> bool:

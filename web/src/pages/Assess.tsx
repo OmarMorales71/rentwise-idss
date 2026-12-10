@@ -1,28 +1,61 @@
 import * as React from "react";
-import { Columns3, Loader2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Columns3, FileText, Loader2, Lock } from "lucide-react";
+import { api } from "@/api";
 import { useApp } from "@/store";
-import { Button, Card, CardBody, CardHeader, NativeSelect, Skeleton, Stat } from "@/components/ui";
-import { ListingForm } from "@/components/forms";
-import { wishText } from "@/pages/Onboarding";
-import { Lock } from "lucide-react";
-import { ComparablesCard, DriversCard, FitCard, NextStepsCard, POSITION_LABEL, PriceCard, Verdict } from "@/components/results";
+import { Button, Card, CardBody, NativeSelect, Stat, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { ListingForm, PreferencesForm } from "@/components/forms";
+import { ComparablesCard, DriversCard, FitCard, POSITION_LABEL, PriceCard, Verdict } from "@/components/results";
 import { demoName, pct, usd } from "@/lib";
 
-function Presets() {
-  const { useCases, setListing, prefs, run } = useApp();
-  const [key, setKey] = React.useState("");
-  const options = useCases.flatMap((uc) => uc.steps.map((s, i) => ({ key: `${uc.id}:${i}`, s, full: `${uc.id} · ${uc.name}${uc.steps.length > 1 ? ` — ${s.label}` : ""}` }))).map((o, n) => ({ ...o, label: demoName(o.key.split(":")[0], +o.key.split(":")[1], n) }));
-  if (!options.length) return null;
+/** All demo listings of the report's use cases, with short names. */
+export function useDemos() {
+  const { useCases } = useApp();
+  return React.useMemo(() => useCases.flatMap((uc) => uc.steps.map((s, i) => ({ key: `${uc.id}:${i}`, s, full: `${uc.id} · ${uc.name}${uc.steps.length > 1 ? ` — ${s.label}` : ""}` })))
+    .map((o, n) => ({ ...o, name: demoName(o.key.split(":")[0], +o.key.split(":")[1], n), listing: o.s.listing })), [useCases]);
+}
+
+const FIELD_NAMES: Record<string, string> = { price: "rent", square_feet: "floor area", bedrooms: "bedrooms", bathrooms: "bathrooms", cityname: "city" };
+
+function PasteListing() {
+  const { listing, setListing, setListingName } = useApp();
+  const [text, setText] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const read = async () => {
+    const t = text.trim(); if (!t) return;
+    setBusy(true); setMsg(null);
+    try {
+      const isUrl = /^https?:\/\/\S+$/.test(t);
+      const r = await api.parse(isUrl ? { url: t } : { text: t });
+      setListing({ ...listing, ...r.found }); setListingName(null);
+      setMsg(r.missing.length ? { ok: false, text: `Please fill in: ${r.missing.map((m) => FIELD_NAMES[m] ?? m).join(", ")}.` } : { ok: true, text: "Listing read. Check the fields below." });
+    } catch (e) { setMsg({ ok: false, text: (e as Error).message }); } finally { setBusy(false); }
+  };
   return (
-    <div>
-      <NativeSelect value={key || options[0].key} onChange={(e) => {
-        const o = options.find((x) => x.key === e.target.value); if (!o) return;
-        setKey(o.key);
-        setListing(o.s.listing); run(o.s.listing, prefs);
-      }}>
-        {options.map((o) => <option key={o.key} value={o.key} title={o.full}>{o.label}</option>)}
-      </NativeSelect>
+    <div className="space-y-2">
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3}
+        placeholder="Paste the text of a listing or a link to it"
+        className="w-full resize-y rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40" />
+      <div className="flex items-center gap-3">
+        <Button size="sm" variant="outline" onClick={read} disabled={busy || !text.trim()}>{busy ? <Loader2 className="animate-spin" /> : <FileText />}Read listing</Button>
+        {msg && <span className={msg.ok ? "text-xs text-muted-foreground" : "text-xs text-bad"}>{msg.text}</span>}
+      </div>
     </div>
+  );
+}
+
+function DemoPicker({ compact }: { compact?: boolean }) {
+  const { setListing, setListingName } = useApp();
+  const demos = useDemos();
+  if (!demos.length) return null;
+  return (
+    <NativeSelect value="" className={compact ? "h-8 w-auto text-xs text-muted-foreground" : "w-auto"} onChange={(e) => {
+      const d = demos.find((x) => x.key === e.target.value); if (!d) return;
+      setListing(d.listing); setListingName(d.name);
+    }}>
+      <option value="" disabled>Or use a demo listing…</option>
+      {demos.map((d) => <option key={d.key} value={d.key} title={d.full}>{d.name}</option>)}
+    </NativeSelect>
   );
 }
 
@@ -41,52 +74,76 @@ function Kpis() {
   );
 }
 
-export function AssessPage() {
-  const { meta, listing, setListing, prefs, setOnboarding, result, loading, run, compare, setCompare, setTab } = useApp();
-  const inCompare = compare.some((c) => JSON.stringify(c) === JSON.stringify(listing));
+function ResultActions() {
+  const { listing, saved, save, setTab, compare, setCompare, listingName } = useApp();
+  const isSaved = saved.some((s) => JSON.stringify(s.listing) === JSON.stringify(listing));
   return (
-    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pb-4 lg:pr-1">
-        <Presets />
-        <Card>
-          <CardHeader title="Listing" />
-          <CardBody><ListingForm meta={meta} value={listing} onChange={setListing} /></CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Your wishes" action={<Button size="sm" variant="outline" onClick={() => setOnboarding(1)}>Edit</Button>} />
-          <CardBody className="pt-3">
-            <ul className="space-y-1.5 text-sm">
-              {[...prefs].sort((a, b) => b.weight - a.weight).map((p) => (
-                <li key={p.criterion} className="flex items-center gap-1.5 capitalize">{p.weight >= 1 && <Lock className="size-3 text-muted-foreground" />}{wishText(p, meta)}</li>
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
-        <div className="sticky bottom-0 flex gap-2 bg-background py-2">
-          <Button size="default" className="flex-1" onClick={() => run()} disabled={loading}>
-            {loading && <Loader2 className="animate-spin" />}Assess
-          </Button>
-          <Button size="default" variant="outline" disabled={inCompare || compare.length >= 4} title="Add to comparison"
-            onClick={() => { setCompare([...compare, listing]); setTab("compare"); }}><Columns3 /></Button>
-        </div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="text-sm font-medium">{listingName ?? "Your listing"}</div>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" disabled={isSaved} onClick={() => save()}>{isSaved ? <BookmarkCheck /> : <Bookmark />}{isSaved ? "Saved" : "Save"}</Button>
+        <Button size="sm" onClick={() => {
+          if (!compare.some((c) => JSON.stringify(c.listing) === JSON.stringify(listing)) && compare.length < 4)
+            setCompare([...compare, { id: `cur-${Date.now()}`, name: listingName ?? "Your listing", listing }]);
+          setTab("compare");
+        }}><Columns3 />Compare</Button>
+      </div>
+    </div>
+  );
+}
+
+export function AssessPage() {
+  const { meta, listing, setListing, prefs, setPrefs, result, loading, setListingName } = useApp();
+  const [side, setSide] = React.useState("listing");
+  return (
+    <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
+      <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pb-4 lg:pr-1">
+        <Tabs value={side} onValueChange={setSide}>
+          <TabsList className="mb-3 grid w-full grid-cols-2">
+            <TabsTrigger value="listing" className="justify-center">Listing</TabsTrigger>
+            <TabsTrigger value="wishes" className="justify-center">Your wishes{prefs.length > 0 && <span className="text-xs text-muted-foreground">{prefs.length}</span>}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="listing">
+            <Card><CardBody className="space-y-5">
+              <PasteListing />
+              <div className="border-t pt-4"><ListingForm meta={meta} value={listing} onChange={(l) => { setListing(l); setListingName(null); }} /></div>
+              <div className="border-t pt-3"><DemoPicker compact /></div>
+            </CardBody></Card>
+          </TabsContent>
+          <TabsContent value="wishes">
+            <Card><CardBody>
+              {prefs.length === 0 && <p className="pb-2 text-sm text-muted-foreground">No wishes yet. Without them RentWise only judges the price.</p>}
+              <PreferencesForm meta={meta} value={prefs} onChange={setPrefs} listing={listing} />
+            </CardBody></Card>
+          </TabsContent>
+        </Tabs>
       </aside>
 
       <section className="min-w-0 space-y-4">
         {!result ? (
-          <div className="space-y-4"><Skeleton className="h-40" /><Skeleton className="h-24" /><Skeleton className="h-72" /></div>
-        ) : (
-          <div className={loading ? "opacity-60 transition" : "transition"}>
-            <div className="space-y-4">
-              <Verdict r={result} />
-              <Kpis />
-              <div className="grid gap-4 xl:grid-cols-2">
-                <PriceCard r={result} />
-                <FitCard r={result} />
+          <Card><CardBody className="flex flex-col items-center gap-4 py-16 text-center">
+            {loading ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <>
+              <div>
+                <div className="text-lg font-semibold">Check a listing</div>
+                <p className="mt-1 text-sm text-muted-foreground">Paste an ad or fill in rent, size and location on the left.</p>
               </div>
-              <DriversCard r={result} />
-              <ComparablesCard r={result} />
-              <NextStepsCard r={result} />
+              <DemoPicker />
+              {prefs.length > 0 && <div className="flex flex-wrap justify-center gap-1.5 pt-2">{[...prefs].sort((a, b) => b.weight - a.weight).map((p) => (
+                <span key={p.criterion} className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{p.weight >= 1 && <Lock className="size-3" />}{p.criterion === "location" ? p.place : p.criterion.replace("amenity_", "").replace("_", " ")}</span>
+              ))}</div>}
+            </>}
+          </CardBody></Card>
+        ) : (
+          <div className={loading ? "space-y-4 opacity-60 transition" : "space-y-4 transition"}>
+            <ResultActions />
+            <Verdict r={result} />
+            <Kpis />
+            <div className="grid gap-4 xl:grid-cols-2">
+              <PriceCard r={result} />
+              <FitCard r={result} />
             </div>
+            <DriversCard r={result} />
+            <ComparablesCard r={result} />
           </div>
         )}
       </section>

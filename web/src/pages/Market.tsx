@@ -2,7 +2,7 @@ import * as React from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 import { api, type Market } from "@/api";
 import { useApp } from "@/store";
-import { Card, CardBody, CardHeader, Field, Segmented, Skeleton, Stat } from "@/components/ui";
+import { Button, Card, CardBody, CardHeader, Field, Segmented, Skeleton, Stat } from "@/components/ui";
 import { LocationFields } from "@/components/forms";
 import { num, pct, usd } from "@/lib";
 
@@ -10,8 +10,8 @@ const BEDS = [{ value: "all", label: "All" }, { value: "0", label: "Studio" }, {
 const BED_COLORS = ["#d4d4d4", "#a3a3a3", "#737373", "#404040", "#0a0a0a", "#0a0a0a"];
 
 export function MarketPage() {
-  const { meta, listing } = useApp();
-  const [loc, setLoc] = React.useState({ state: listing.state, city: listing.cityname });
+  const { meta, listing, prefs, setOnboarding } = useApp();
+  const [loc, setLoc] = React.useState({ state: listing.state || "TX", city: listing.state ? listing.cityname : "Houston" });
   const [beds, setBeds] = React.useState("all");
   const [m, setM] = React.useState<Market | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
@@ -39,6 +39,12 @@ export function MarketPage() {
           <Field label="Bedrooms"><Segmented value={beds} onChange={setBeds} options={BEDS} /></Field>
         </div>
       </div>
+      {prefs.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm">
+          <span>Seen enough? Tell RentWise what you need and check a listing.</span>
+          <Button size="sm" onClick={() => setOnboarding(1)}>Set my wishes</Button>
+        </div>
+      )}
       {err && <p className="text-sm text-bad">{err}</p>}
       {!m ? <Skeleton className="h-96" /> : (
         <>

@@ -7,8 +7,12 @@ import { MarketPage } from "./pages/Market";
 import { Onboarding } from "./pages/Onboarding";
 
 function Shell() {
-  const { tab, setTab, meta, error, compare, onboarding, setOnboarding, setPrefs } = useApp();
-  if (onboarding != null) return <Onboarding key={onboarding} startAt={onboarding} onDone={() => { setOnboarding(null); setTab("assess"); }} />;
+  const { tab, setTab, meta, error, compare, saved, onboarding, setOnboarding, prefs, setPrefs, listing, setListing } = useApp();
+  if (onboarding != null) return <Onboarding key={onboarding} startAt={onboarding} onDone={(t) => {
+    setOnboarding(null); setTab(t);
+    const loc = prefs.find((p) => p.criterion === "location")?.place;
+    if (loc && !listing.state) { const i = loc.lastIndexOf(","); setListing({ ...listing, state: i < 0 ? loc : loc.slice(i + 1).trim(), cityname: i < 0 ? "" : loc.slice(0, i).trim() }); }
+  }} />;
   return (
     <Tabs value={tab} onValueChange={setTab} className="min-h-screen">
       <header className="sticky top-0 z-[1000] border-b bg-background">
@@ -16,7 +20,7 @@ function Shell() {
           <button type="button" onClick={() => { setPrefs([]); setOnboarding(0); }} className="cursor-pointer font-semibold tracking-tight">RentWise</button>
           <TabsList className="ml-auto sm:ml-8">
             <TabsTrigger value="assess">Assess</TabsTrigger>
-            <TabsTrigger value="compare">Compare{compare.length > 0 && <span className="text-xs text-muted-foreground">{compare.length}</span>}</TabsTrigger>
+            <TabsTrigger value="compare">Compare{(compare.length > 0 || saved.length > 0) && <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 text-primary-foreground">{compare.length || saved.length}</span>}</TabsTrigger>
             <TabsTrigger value="market">Market</TabsTrigger>
           </TabsList>
           <Tip content={meta?.caveat ?? ""}>

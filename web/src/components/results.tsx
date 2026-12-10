@@ -1,6 +1,5 @@
 import * as React from "react";
 import { CheckCircle2, CircleHelp, Lock, XCircle } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CircleMarker, MapContainer, TileLayer, Tooltip as MapTip } from "react-leaflet";
 import type { Assessment } from "@/api";
 import { Badge, Card, CardBody, CardHeader, InfoTip, Tip } from "@/components/ui";
@@ -92,42 +91,52 @@ export function PriceCard({ r }: { r: Assessment }) {
   );
 }
 
+/** Plain words for one Ridge feature group of this listing. */
+function driverText(feature: string, l: Assessment["listing"]) {
+  switch (feature) {
+    case "State": return `Located in ${l.state}`;
+    case "City": return `Located in ${l.cityname}`;
+    case "Floor area": return `${num(l.square_feet)} sq ft`;
+    case "Bedrooms": return l.bedrooms === 0 ? "Studio" : `${l.bedrooms} bedroom${l.bedrooms === 1 ? "" : "s"}`;
+    case "Bathrooms": return `${l.bathrooms} bathroom${l.bathrooms === 1 ? "" : "s"}`;
+    default: return feature;
+  }
+}
+
 export function DriversCard({ r }: { r: Assessment }) {
   const d = r.price.drivers;
-  const data = React.useMemo(() => {
-    let run = d.baseline_rent;
-    const rows: { name: string; base: number; value: number; effect: number; kind: string; factor?: number; label: string }[] = [
-      { name: "Average flat", base: 0, value: d.baseline_rent, effect: d.baseline_rent, kind: "total", label: usd(d.baseline_rent) },
-    ];
-    for (const i of d.items) {
-      const from = run; run += i.effect_usd;
-      rows.push({ name: i.feature, base: Math.min(from, run), value: Math.abs(i.effect_usd), effect: i.effect_usd, kind: i.effect_usd >= 0 ? "up" : "down", factor: i.factor, label: Math.abs(i.effect_usd) < 1 ? "" : `${i.effect_usd > 0 ? "+" : "−"}${usd(Math.abs(i.effect_usd))}` });
-    }
-    rows.push({ name: "Estimate", base: 0, value: d.reference_rent, effect: d.reference_rent, kind: "total", label: usd(d.reference_rent) });
-    return rows;
-  }, [d]);
-  const color = { total: "var(--chart)", up: "var(--bad)", down: "var(--good)" } as Record<string, string>;
+  const items = d.items.filter((i) => Math.abs(i.effect_usd) >= 1);
+  const max = Math.max(1, ...items.map((i) => Math.abs(i.effect_usd)));
+  const top = items[0];
   return (
     <Card>
-      <CardHeader title="What drives the estimate"
-        info="From the average flat in the data to this estimate. Red raises the rent, green lowers it. Ridge is linear in log rent, so each feature multiplies the rent by a fixed factor (hover a bar)." />
-      <CardBody className="h-64 pt-2">
-        <ResponsiveContainer>
-          <BarChart data={data} margin={{ top: 20, right: 8, left: 8, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={12} />
-            <YAxis tickFormatter={(v) => usd(v)} tickLine={false} axisLine={false} fontSize={11} width={64} />
-            <Tooltip cursor={{ fill: "var(--muted)" }} content={({ payload }) => {
-              const x = payload?.[0]?.payload; if (!x) return null;
-              return <div className="rounded-md border bg-card px-3 py-2 text-xs"><b>{x.name}</b><div>{x.kind === "total" ? usd(x.effect) : `${x.effect >= 0 ? "+" : "−"}${usd(Math.abs(x.effect))} (×${x.factor.toFixed(2)})`}</div></div>;
-            }} />
-            <Bar dataKey="base" stackId="a" fill="transparent" />
-            <Bar dataKey="value" stackId="a" radius={[3, 3, 3, 3]}>
-              {data.map((x) => <Cell key={x.name} fill={color[x.kind]} fillOpacity={x.kind === "total" ? 0.85 : 0.7} />)}
-              <LabelList dataKey="label" position="top" fontSize={11} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+      <CardHeader title="How we estimate the rent"
+        info="Ridge regression trained on 2019 US asking rents. It starts from the average flat in the data and adjusts for location, size and rooms. Each step shows how much one feature of this flat changes the estimate compared with the average flat." />
+      <CardBody className="pt-3">
+        {top && <p className="mb-4 text-sm text-muted-foreground">Biggest factor: <span className="text-foreground">{driverText(top.feature, r.listing).toLowerCase()}</span> {top.effect_usd > 0 ? "adds" : "takes off"} {usd(Math.abs(top.effect_usd))} a month.</p>}
+        <div className="text-sm">
+          <div className="grid grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b pb-2">
+            <span className="text-muted-foreground">Average flat in the data</span><span />
+            <span className="text-right font-medium tabular-nums">{usd(d.baseline_rent)}</span>
+          </div>
+          {items.map((i) => {
+            const up = i.effect_usd > 0, w = `${(Math.abs(i.effect_usd) / max) * 50}%`;
+            return (
+              <div key={i.feature} className="grid grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 border-b py-2">
+                <span className="truncate">{driverText(i.feature, r.listing)}</span>
+                <div className="relative h-2">
+                  <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
+                  <div className={cn("absolute inset-y-0 rounded-sm", up ? "left-1/2 bg-bad/70" : "right-1/2 bg-good/80")} style={{ width: w }} />
+                </div>
+                <span className={cn("text-right tabular-nums", up ? "text-bad" : "text-good")}>{up ? "+" : "−"}{usd(Math.abs(i.effect_usd))}</span>
+              </div>
+            );
+          })}
+          <div className="grid grid-cols-[minmax(0,11rem)_1fr_5rem] items-center gap-3 pt-2">
+            <span className="font-medium">Our estimate</span><span />
+            <span className="text-right font-semibold tabular-nums">{usd(d.reference_rent)}</span>
+          </div>
+        </div>
       </CardBody>
     </Card>
   );
@@ -233,21 +242,3 @@ export function ComparablesCard({ r }: { r: Assessment }) {
   );
 }
 
-export function NextStepsCard({ r }: { r: Assessment }) {
-  return (
-    <Card>
-      <CardHeader title="What happens if you…"
-        info={<>Consequences for your money, your chances and your search effort. {r.prognosis.uncertainty.join(" ")}</>} />
-      <CardBody className="grid gap-3 md:grid-cols-2">
-        {r.prognosis.options.map((o) => (
-          <div key={o.action} className="rounded-md border p-3">
-            <div className="text-sm font-medium">{o.label}</div>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-muted-foreground">
-              {o.consequences.map((c) => <li key={c.text}>{c.text}</li>)}
-            </ul>
-          </div>
-        ))}
-      </CardBody>
-    </Card>
-  );
-}
