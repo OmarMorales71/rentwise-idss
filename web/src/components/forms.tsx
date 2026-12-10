@@ -8,10 +8,44 @@ const petValue = (v: boolean | null) => (v === true ? "yes" : v === false ? "no"
 const petParse = (v: string) => (v === "yes" ? true : v === "no" ? false : null);
 const PET_OPTS = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "unknown", label: "Unknown" }];
 
+/** Text input with a styled suggestion list of the cities in the data. */
+function CityInput({ value, cities, placeholder, onChange }: { value: string; cities: { city: string; n: number }[]; placeholder: string; onChange: (c: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [active, setActive] = React.useState(0);
+  const q = value.trim().toLowerCase();
+  const exact = cities.some((c) => c.city.toLowerCase() === q);
+  const list = (exact ? cities : cities.filter((c) => c.city.toLowerCase().includes(q))).slice(0, 8);
+  const pick = (c: string) => { onChange(c); setOpen(false); };
+  return (
+    <div className="relative">
+      <Input value={value} placeholder={placeholder} onFocus={() => { setOpen(true); setActive(0); }} onBlur={() => setOpen(false)}
+        onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(0); }}
+        onKeyDown={(e) => {
+          if (!open || !list.length) return;
+          if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, list.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+          else if (e.key === "Enter") { e.preventDefault(); pick(list[active].city); }
+          else if (e.key === "Escape") setOpen(false);
+        }} />
+      {open && list.length > 0 && (
+        <ul className="absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-auto rounded-md border bg-card p-1 shadow-md">
+          {list.map((c, i) => (
+            <li key={c.city}>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); pick(c.city); }} onMouseEnter={() => setActive(i)}
+                className={cn("flex w-full cursor-pointer items-center justify-between gap-3 rounded px-2 py-1.5 text-left text-sm", i === active && "bg-muted")}>
+                <span className="truncate">{c.city}</span><span className="shrink-0 text-xs text-muted-foreground">{c.n}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function LocationFields({ meta, state, city, onChange, anyCity }: { meta: Meta | null; state: string; city: string; onChange: (state: string, city: string) => void; anyCity?: boolean }) {
   const states = meta ? Object.keys(meta.states).sort() : state ? [state] : [];
   const cities = meta?.states[state] ?? [];
-  const id = React.useId();
   return (
     <div className="grid grid-cols-[88px_1fr] gap-3">
       <Field label="State">
@@ -21,8 +55,7 @@ export function LocationFields({ meta, state, city, onChange, anyCity }: { meta:
         </NativeSelect>
       </Field>
       <Field label="City" hint={!city || cities.find((c) => c.city === city) ? undefined : "Not in the data: state used"}>
-        <Input list={id} value={city} placeholder={anyCity ? "Any city" : ""} onChange={(e) => onChange(state, e.target.value)} />
-        <datalist id={id}>{cities.slice(0, 400).map((c) => <option key={c.city} value={c.city}>{c.n} listings</option>)}</datalist>
+        <CityInput value={city} cities={cities} placeholder={anyCity ? "Any city" : ""} onChange={(c) => onChange(state, c)} />
       </Field>
     </div>
   );
