@@ -45,3 +45,5 @@
 body { @apply bg-background text-foreground antialiased; font-feature-settings: "cv11", "tnum"; }
 @layer base { * { @apply border-border; } }
 .leaflet-container { font: inherit; border-radius: var(--radius-md); }
+/* No rubber-band bounce at the top/bottom, so the sticky header never moves. */
+html, body { overscroll-behavior: none; }
