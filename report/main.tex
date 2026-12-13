@@ -147,13 +147,17 @@ The team defined the rental-home decision problem and architecture
 collaboratively, then divided the implementation and report work into
 data preparation, data-driven modelling, knowledge-based reasoning,
 validation, interface development, and final documentation. Eniko Beke
-coordinated the project start, architecture and preprocessing documentation,
-chapter refactoring, presentation, Canvas, and final report assembly. Omar
-Morales developed the data pipeline, Ridge and KNN price assessment, and the
-knowledge-based integration. Ines Chebbi led the complementary validation,
-evaluation, and conclusions. Lars Heimann developed the user-facing demo,
-interface improvements, and explainability of the recommendations. Changes
-were integrated on the main branch and reviewed together before delivery.
+coordinated the project start, task split, architecture and preprocessing
+documentation, chapter refactoring, presentation, Canvas, Gantt chart, and
+final report assembly. Omar Morales developed the data pipeline, Ridge and
+KNN price assessment, knowledge-based integration, and prototype scenarios.
+Ines Chebbi implemented the personal-fit and recommendation rules, set up
+the assessment tests, built the Streamlit demo presets, performed the
+complementary validation, and wrote the evaluation chapters. Lars Heimann
+developed the FastAPI/React web application, including onboarding, listing
+comparison and interface improvements, and prepared the demo video with
+Omar. Changes were integrated on the main branch and reviewed together
+before delivery.
 The detailed task assignment and time sheets are provided in
 \cref{ch:teamwork}.
 
@@ -2969,10 +2973,10 @@ prototype.
 \textbf{Team member} & \textbf{Role} & \textbf{Assigned tasks and responsibilities}\\
 \midrule
 \endhead
-Eniko Beke & Project coordination and report assembly & Project kick-off, task split, architecture and preprocessing documentation, chapter refactoring, presentation, Canvas, Gantt and final report synchronization.\\
-Omar Morales & Data and IDSS implementation & Dataset and tools, preprocessing, Ridge and KNN price assessment, knowledge-based integration, architecture, and prototype scenarios.\\
-Ines Chebbi & Validation and evaluation & Complementary validation, rule-base verification, model evaluation, sensitivity analysis, and evaluation conclusions.\\
-Lars Heimann & Interface and explainability & Streamlit interface, demo scenarios, comparable-listing explanations, UI improvements, and presentation demonstration.\\
+Eniko Beke & Project coordination and report assembly & Project kick-off, task split, architecture and preprocessing documentation, chapter refactoring, presentation, Canvas, Gantt chart, time-sheet coordination, and final report synchronization.\\
+Omar Morales & Data and IDSS implementation & Dataset and tool selection, preprocessing, Ridge and KNN price assessment, knowledge-based integration, architecture, prototype scenarios, and demo recording.\\
+Ines Chebbi & Knowledge component and validation & Personal-fit and recommendation rules, assessment tests, Streamlit demo presets, five use cases, complementary validation, sensitivity analysis, and evaluation chapters.\\
+Lars Heimann & Web application and demonstration & FastAPI backend and React frontend, onboarding, location and listing workflows, save/compare and rent visualisation, feedback-driven UI improvements, and demo video.\\
 \bottomrule
 \end{longtable}
 
@@ -2983,9 +2987,15 @@ Lars Heimann & Interface and explainability & Streamlit interface, demo scenario
 \label{ch:timesheet}
 
 The table aggregates the individual contribution records in
-\texttt{report/time\_contributions/} into the report task categories. The
-values are estimates agreed for the final assembly and document the team's
-workload rather than claiming that every activity was measured to the minute.
+\texttt{report/time\_contributions/} into broader report task categories.
+The category totals are consistent with the four individual records: Eniko
+Beke (34 hours), Omar Morales (45 hours), Ines Chebbi (46 hours), and Lars
+Heimann (25 hours). The values are estimates agreed for the final assembly
+and document the team's workload rather than claiming that every activity was
+measured to the minute. Interface and integration includes Ines's Streamlit
+prototype and Lars's FastAPI/React web application, while documentation and
+demo includes the report, presentation, Canvas, Gantt, and demo-video work
+recorded in the individual files.
 
 \begin{longtable}{p{4.0cm} *{4}{>{\centering\arraybackslash}p{1.65cm}}}
 \caption{Hours devoted by each team member to each task.}\label{tab:timesheet}\\
