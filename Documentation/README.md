@@ -1,13 +1,20 @@
 # Documentation
 
-This is the documentation area for the final PW3 delivery package.
+This folder is the canonical report directory for the final PW3 delivery.
 
-It contains a delivery copy of the report and its supporting material:
-
-- `main.tex` — editable report source;
+- `main.tex` — completed LaTeX report;
 - `main.pdf` — compiled report;
-- `figures/` — report figures;
-- `time_contributions/` — team time-sheet evidence.
+- `figures/` — architecture, influence, validation, and model figures;
+- `time_contributions/` — team time-sheet evidence;
+- `validation_criteria.md` and `price_model_decision.md` — supporting analysis;
+- `data_and_tools_selection.md` — data and tools documentation.
 
-The canonical working copy remains in `report/`; regenerate the PDF there and
-copy the final source and PDF here before submission.
+Compile locally from this directory with:
+
+```bash
+pdflatex main.tex
+pdflatex main.tex
+```
+
+The runnable implementation is maintained in `../Source/` and the datasets in
+`../Data/`.

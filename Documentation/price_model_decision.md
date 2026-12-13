@@ -148,7 +148,7 @@ Two observations:
 | 4 | The prepared listings are also used to train the regression model. New "Modelling Dataset" section: target log(price), inputs, standardisation, temporal split. |
 | 5 | Model 1: Ridge (reference). KNN: comparable listings and evidence. Model 2: Random Forest (comparison). |
 | 6 | Results of this comparison, the temporal drift, and the calibration of the price bands and of the minimum number of comparable listings. |
-| 7 | "Interaction with Data-driven Models" currently describes the placeholder assessor and must be updated. |
+| 7 | "Interaction with Data-driven Models" documents the implemented Ridge/KNN price assessor used by the prototype. |
 
 The influence diagram does not change: the arc "Comparable evidence → Price position" still holds, since both the reference and the comparable listings come from the same historical data.
 

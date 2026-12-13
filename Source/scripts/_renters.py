@@ -5,7 +5,7 @@ listing), so the knowledge-based parameters are studied through the behaviour
 of the system on a synthetic population of renters, one per assessed listing.
 The population is not a claim about real renters: it is a fixed, documented,
 seeded set of plausible situations, wide enough to exercise every criterion
-and every rule. The assumptions are explained in report/validation_criteria.md.
+and every rule. The assumptions are explained in Documentation/validation_criteria.md.
 
 Each renter is searching in the city of the listing they assess and states:
 

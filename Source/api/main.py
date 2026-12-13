@@ -1,6 +1,6 @@
 """RentWise HTTP API: a thin JSON layer over `rentwise.assess()`.
 
-Run from the repository root:  uv run uvicorn api.main:app --port 8000
+Run from the `Source/` directory:  uv run uvicorn api.main:app --port 8000
 
 No decision logic lives here. Every recommendation comes from one call to
 `assess()`; this module only converts inputs and outputs to JSON and adds the

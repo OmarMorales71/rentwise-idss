@@ -1,10 +1,11 @@
-"""Load the clean dataset with the right dtypes (see dataset/README.md)."""
+"""Load the clean dataset with the right dtypes (see Data/README_dataset.md)."""
 
 from pathlib import Path
 
 import pandas as pd
 
-CLEAN_CSV = Path(__file__).resolve().parent.parent / "dataset" / "processed" / "apartments_clean.csv"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+CLEAN_CSV = PROJECT_ROOT / "Data" / "processed" / "apartments_clean.csv"
 
 
 def load_listings(path: Path = CLEAN_CSV) -> pd.DataFrame:

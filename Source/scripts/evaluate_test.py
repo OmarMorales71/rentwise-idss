@@ -5,7 +5,7 @@ after copying the selected values into rentwise/config.py):
 
     uv run python scripts/evaluate_test.py
 
-Writes  results/test_evaluation.md
+Writes  Models/results/test_evaluation.md
 
 The price models are fitted on the training set (before December 2019) with
 the parameters of rentwise/config.py, and every test listing goes through the

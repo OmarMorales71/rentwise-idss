@@ -16,14 +16,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+ROOT = SOURCE_ROOT.parent
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
 
 from rentwise.data import load_listings  # noqa: E402
 
-RESULTS = ROOT / "results"
-FIGURES = ROOT / "report" / "figures"
+RESULTS = ROOT / "Models" / "results"
+FIGURES = ROOT / "Documentation" / "figures"
 
 # Figure style shared by every chart of the report.
 SERIES = "#257de0"      # single data series

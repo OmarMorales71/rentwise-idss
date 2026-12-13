@@ -11,6 +11,5 @@ It includes copies of the runnable project components:
 - `tests/` — automated tests;
 - `pyproject.toml`, `requirements.txt`, and `uv.lock` — environment metadata.
 
-The canonical working source remains in the corresponding root directories so
-that the existing run commands and imports continue to work. This folder is a
-submission copy and should be refreshed when source changes are made.
+This folder is the canonical working source. Run Python commands from this
+directory so that its environment and package imports are used.

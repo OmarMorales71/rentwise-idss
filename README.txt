@@ -10,21 +10,14 @@ Source/          Source-code copy for the final ZIP.
 Demo/            3-5 minute demonstration video.
 Presentation/    Public-presentation slides (maximum 15 slides).
 
-Current working directories are intentionally kept in their original locations
-so that the project continues to run:
-
-  report/         LaTeX source, PDF, figures, and results documentation
-  dataset/        Dataset instructions and generated local data
-  rentwise/       IDSS implementation
-  scripts/        Preprocessing, modelling, validation, and use-case scripts
-  app/            Streamlit interface
-  tests/          Automated tests
-
-The delivery folders now contain copies of the report, figures, model code and
-results, source code, and the raw and processed CSV data used by the models.
+The repository is deliberately organized around these six required folders;
+`Source/` is the canonical runnable code, `Documentation/` is the canonical
+report, `Data/` contains the model inputs, and `Models/` contains model outputs.
 Presentation and demo materials remain separate deliverables.
 
-To run the project from the repository root:
+To run the project:
 
-  .venv/bin/python -m pytest -q
-  .venv/bin/streamlit run app/streamlit_app.py
+  cd Source
+  uv sync
+  uv run pytest -q
+  uv run streamlit run app/streamlit_app.py

@@ -1123,6 +1123,41 @@ on weak evidence, which protects opportunity preservation (U2). A
 regression model trained on all prepared listings provides the first; a set
 of real, similar listings provides the second.
 
+Figure~\ref{fig:data-driven-flow} summarises how the prepared listings are
+turned into the data-driven component used at runtime. The temporal split
+keeps model selection and calibration separate from the final test period.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.75cm,>=Stealth]
+  \tikzset{
+    ddnode/.style={draw=linkblue,fill=blue!5,rounded corners=2pt,
+      text width=4.0cm,minimum height=0.85cm,align=center,font=\small},
+    ddmodel/.style={draw=green!45!black,fill=green!8,rounded corners=2pt,
+      text width=4.0cm,minimum height=0.85cm,align=center,font=\small},
+    ddout/.style={draw=black!65,fill=gray!10,rounded corners=2pt,
+      text width=4.0cm,minimum height=0.85cm,align=center,font=\small},
+    ddline/.style={-{Stealth[length=2mm]},thick}
+  }
+  \node[ddnode] (data) {Prepared listings\\rent, location, size, rooms, amenities};
+  \node[ddnode,below=of data] (split) {Temporal split\\fit / validation / test};
+  \node[ddmodel,below left=of split] (ridge) {Ridge pipeline\\log asking-rent reference};
+  \node[ddmodel,below right=of split] (knn) {KNN search\\comparable listings and distances};
+  \node[ddnode,below=1.0cm of split] (validate) {Validation and calibration\\alpha, k, distance and price bands};
+  \node[ddout,below=of validate] (runtime) {Runtime A1 output\\reference rent, price position, evidence};
+  \draw[ddline] (data) -- (split);
+  \draw[ddline] (split) -- (ridge);
+  \draw[ddline] (split) -- (knn);
+  \draw[ddline] (ridge) -- (validate);
+  \draw[ddline] (knn) -- (validate);
+  \draw[ddline] (validate) -- (runtime);
+\end{tikzpicture}
+\caption{Data-driven model development and runtime flow. Prepared listings
+are split temporally, used to fit Ridge and KNN, and then passed through
+validation and calibration before producing the A1 price-assessment output.}
+\label{fig:data-driven-flow}
+\end{figure}
+
 \section{Model 1: Ridge Regression for the Reference Asking Rent}
 \label{sec:ridge}
 
@@ -2987,7 +3022,7 @@ Lars Heimann & Web application and demonstration & FastAPI backend and React fro
 \label{ch:timesheet}
 
 The table aggregates the individual contribution records in
-\texttt{report/time\_contributions/} into broader report task categories.
+\texttt{Documentation/time\_contributions/} into broader report task categories.
 The category totals are consistent with the four individual records: Eniko
 Beke (34 hours), Omar Morales (45 hours), Ines Chebbi (46 hours), and Lars
 Heimann (25 hours). The values are estimates agreed for the final assembly
@@ -3048,7 +3083,7 @@ UCI Machine Learning Repository.
 \textit{Apartment for Rent Classified}. 2019.
 doi: \href{https://doi.org/10.24432/C5X623}{10.24432/C5X623}.
 Available at:
-\url{https://archive.ics.uci.edu/dataset/555/apartment}.
+\url{https://archive.ics.uci.edu/Data/555/apartment}.
 
 \bibitem{keeney_raiffa_1976}
 R.~L. Keeney and H.~Raiffa.
@@ -3088,30 +3123,30 @@ the code to the chapter of the report that describes it.
 \toprule
 \textbf{File} & \textbf{Content} & \textbf{Chapter}\\
 \midrule
-\texttt{rentwise/data.py} & Loads the prepared listings & 4\\
-\texttt{rentwise/preferences.py} & Listing and preference structures;
+\texttt{Source/rentwise/data.py} & Loads the prepared listings & 4\\
+\texttt{Source/rentwise/preferences.py} & Listing and preference structures;
 criterion names & 2, 7\\
-\texttt{rentwise/price.py} & Price assessment (A1): Ridge reference, KNN
+\texttt{Source/rentwise/price.py} & Price assessment (A1): Ridge reference, KNN
 comparables, evidence check, position & 5\\
-\texttt{rentwise/fit.py} & Personal fit (A2): satisfaction functions, Weighted
+\texttt{Source/rentwise/fit.py} & Personal fit (A2): satisfaction functions, Weighted
 Sum Model, veto & 7\\
-\texttt{rentwise/rules.py} & Recommendation (A3): rules R1--R4 and their
+\texttt{Source/rentwise/rules.py} & Recommendation (A3): rules R1--R4 and their
 reasons & 7\\
-\texttt{rentwise/prognosis.py} & Prognosis rules and uncertainty & 7\\
-\texttt{rentwise/assess.py} & Single entry point of the assessment & 3, 7\\
-\texttt{rentwise/config.py} & All numerical parameters
+\texttt{Source/rentwise/prognosis.py} & Prognosis rules and uncertainty & 7\\
+\texttt{Source/rentwise/assess.py} & Single entry point of the assessment & 3, 7\\
+\texttt{Source/rentwise/config.py} & All numerical parameters
 (Table~\ref{tab:config}) & 5--7\\
 \addlinespace
-\texttt{app/streamlit\_app.py} & User interface & 3\\
+\texttt{Source/app/streamlit\_app.py} & User interface & 3\\
 \addlinespace
-\texttt{scripts/clean\_dataset.py} & Data preparation & 4\\
-\texttt{scripts/compare\_price\_models.py} & Model selection and comparison
+\texttt{Source/scripts/clean\_dataset.py} & Data preparation & 4\\
+\texttt{Source/scripts/compare\_price\_models.py} & Model selection and comparison
 & 5, 6\\
-\texttt{scripts/calibrate\_parameters.py} & Calibration of $d_{\max}$, the
+\texttt{Source/scripts/calibrate\_parameters.py} & Calibration of $d_{\max}$, the
 price bands, and sensitivity analysis; Figures~\ref{fig:distance-error} and~\ref{fig:gap-bands} & 6\\
-\texttt{scripts/evaluate\_test.py} & Final evaluation on the test set & 6\\
-\texttt{scripts/\_renters.py} & Simulated renters & 6\\
-\texttt{scripts/plot\_satisfaction.py} & Figure~\ref{fig:satisfaction} & 7\\
+\texttt{Source/scripts/evaluate\_test.py} & Final evaluation on the test set & 6\\
+\texttt{Source/scripts/\_renters.py} & Simulated renters & 6\\
+\texttt{Source/scripts/plot\_satisfaction.py} & Figure~\ref{fig:satisfaction} & 7\\
 \addlinespace
 \texttt{tests/} & Automated tests of the price assessment, the personal fit,
 the rules, and the prognosis & 5, 7\\
@@ -3125,7 +3160,7 @@ symbols used in the report.
 \begin{table}[H]
 \centering
 \footnotesize
-\caption{Parameters of the configuration (\texttt{rentwise/config.py}).}
+\caption{Parameters of the configuration (\texttt{Source/rentwise/config.py}).}
 \label{tab:config}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.0cm} p{1.9cm} p{1.0cm} >{\raggedright\arraybackslash}X}
 \toprule
@@ -3177,23 +3212,25 @@ reproduce the data preparation and the validation, their generated results,
 and this report:
 
 \begin{itemize}[leftmargin=*]
-  \item \texttt{rentwise/}, \texttt{app/}, \texttt{scripts/}, and
-  \texttt{tests/}: the code described in \Cref{app:implementation};
-  \item \texttt{dataset/}: the raw data folder, left unchanged, and the
+  \item \texttt{Source/rentwise/}, \texttt{Source/app/},
+  \texttt{Source/scripts/}, and \texttt{Source/tests/}: the code described in
+  \Cref{app:implementation};
+  \item \texttt{Data/}: the raw data folder, left unchanged, and the
   processed data: \nolinkurl{apartments_clean.csv} and the cleaning report
   \nolinkurl{cleaning_report.md};
-  \item \texttt{results/}: the generated reports of the model comparison,
+  \item \texttt{Models/results/}: the generated reports of the model comparison,
   the calibration, the test evaluation, and the complementary validation;
-  \item \texttt{report/}: this report and its figures;
-  \item \texttt{pyproject.toml} and \texttt{uv.lock}: the dependencies.
+  \item \texttt{Documentation/}: this report and its figures;
+  \item \texttt{Source/pyproject.toml} and \texttt{Source/uv.lock}: the dependencies.
 \end{itemize}
 
-The prototype is run from the root of the project with \texttt{uv}. The
+The prototype is run from the \texttt{Source/} directory with \texttt{uv}. The
 first command installs the dependencies, the second prepares the data and
 downloads the source dataset if it is absent, and the third starts the
 interface:
 
 \begin{lstlisting}
+cd Source
 uv sync
 uv run python scripts/clean_dataset.py
 uv run streamlit run app/streamlit_app.py
@@ -3203,6 +3240,7 @@ The tests and the results of \Cref{ch:datadriven,ch:validation} are
 reproduced with:
 
 \begin{lstlisting}
+cd Source
 uv run pytest
 uv run python scripts/compare_price_models.py
 uv run python scripts/calibrate_parameters.py
@@ -3211,7 +3249,7 @@ uv run python scripts/validate_system.py
 uv run python scripts/plot_satisfaction.py
 \end{lstlisting}
 
-Each script overwrites its output in \texttt{results/} or
-\texttt{report/figures/}; the generated files are not edited by hand.
+Each script overwrites its output in \texttt{Models/results/} or
+\texttt{Documentation/figures/}; the generated files are not edited by hand.
 
 \end{document}

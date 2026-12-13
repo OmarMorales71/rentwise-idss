@@ -12,9 +12,9 @@ The user provides an apartment listing they have found and their preferences. Ea
 *I (lars) preferably use uv. The same setup can be done using other tools like pip or conda*
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) (e.g. `brew install uv`).
-2. In the repo root run `uv sync`. This creates `.venv/` with Python 3.12 and all dependencies from `pyproject.toml` / `uv.lock`.
-3. Run code with `uv run python scripts/clean_dataset.py`, or select `.venv` as the kernel/interpreter in VS Code for the notebooks.
-4. Add a package with `uv add <package>` (commit `pyproject.toml` and `uv.lock`).
+2. Change into `Source/` and run `uv sync`. This creates `.venv/` with all dependencies from `Source/pyproject.toml` / `Source/uv.lock`.
+3. Run code from `Source/`, or select the Source environment as the VS Code interpreter.
+4. Add a package with `uv add <package>` from `Source/` (commit `Source/pyproject.toml` and `Source/uv.lock`).
 
 ## Dataset
 
@@ -25,7 +25,7 @@ The project uses the **Apartment for Rent Classified** dataset from the UCI Mach
 - Geographic scope: United States
 - Data period: historical rental listings from 2019
 
-The dataset includes listing attributes such as rent, square footage, bedrooms, bathrooms, location and amenities. The exact files and version used, the cleaning steps and a summary of the clean data are in [`dataset/README.md`](dataset/README.md).
+The dataset includes listing attributes such as rent, square footage, bedrooms, bathrooms, location and amenities. The files are in `Data/raw/` and `Data/processed/`; the cleaning steps and summary are in [`Data/README_dataset.md`](Data/README_dataset.md).
 
 **Important limitation:** The dataset contains historical asking rents, not current market rents or confirmed final rental prices. Any estimate produced by this project should be interpreted in the context of the dataset's coverage and time period.
 
@@ -33,43 +33,23 @@ The dataset includes listing attributes such as rent, square footage, bedrooms, 
 
 ```text
 rentwise-idss/
-├── dataset/
-│   ├── raw/               original UCI files, never modified
-│   ├── processed/         clean data and raw vs clean report
-│   └── README.md          source, cleaning steps and clean data summary
-├── notebooks/
-│   └── 01_eda_preprocessing.ipynb   exploratory analysis of raw and clean data
-├── scripts/
-│   ├── clean_dataset.py          builds dataset/processed/ from dataset/raw/
-│   ├── compare_price_models.py   model selection (validation) and comparison (test)
-│   ├── calibrate_parameters.py   d_max, price bands, sensitivity analysis (validation)
-│   ├── evaluate_test.py          final evaluation on the test set
-│   ├── validate_system.py        bootstrap, rent-level bias, second period, overpricing detection, joint sensitivity, timing
-│   ├── run_use_cases.py          runs the use cases of the report (results/use_cases.md)
-│   ├── plot_satisfaction.py      figure of the satisfaction functions
-│   └── _common.py, _renters.py   data periods, metrics, simulated renters
-├── rentwise/              the IDSS
-│   ├── config.py          all numerical parameters (validated, see results/calibration.md)
-│   ├── preferences.py     Listing and Preference data structures, criterion names
-│   ├── price.py           price assessment A1: Ridge reference + KNN comparables
-│   ├── fit.py             satisfaction functions, Weighted Sum Model, veto
-│   ├── rules.py           recommendation rules R1–R4 and their reasons
-│   ├── prognosis.py       consequences of each option for the renter (U1–U3)
-│   ├── assess.py          assess(listing, preferences, price_assessor) entry point
-│   ├── examples.py        inputs of the use cases (report, Chapter 8), also the app presets
-│   └── data.py            loads the clean CSV with the right dtypes
-├── results/               generated reports of the validation scripts
-├── app/
-│   └── streamlit_app.py   Streamlit user interface (Task 8)
-├── tests/                 pytest tests of the price assessment, fit, rules, rule-base verification, system properties, prognosis and use cases
-├── report/
+├── Documentation/       final report source/PDF, figures, validation criteria
+├── Data/                 raw and processed CSV files and cleaning report
+├── Models/               model code, generated results, and figures
+├── Source/               canonical Python/API/web source, scripts, tests
+│   ├── rentwise/
+│   ├── scripts/
+│   ├── app/ and api/
+│   ├── web/
+│   ├── tests/
+│   └── pyproject.toml / uv.lock / requirements.txt
+├── Demo/                 3–5 minute demonstration video and README
+├── Presentation/         public presentation PDF and README
 ├── README.md
-├── data_and_tools_selection.md
-├── pyproject.toml / uv.lock   dependencies (see Setup)
-└── requirements.txt
+└── README.txt
 ```
 
-Keep `dataset/raw/` unchanged: do not clean, transform, rename or overwrite the original data. To rebuild the clean data, run `uv run python scripts/clean_dataset.py`.
+Keep `Data/raw/` unchanged: do not clean, transform, rename or overwrite the original data. To rebuild the clean data, run `uv run python scripts/clean_dataset.py` from `Source/`.
 
 ## Required final-delivery structure
 
@@ -80,22 +60,22 @@ Documentation/   final report source/PDF, figures, and time sheets
 Data/            raw archive/source CSV, processed CSV, and cleaning report
 Models/          model and decision-rule code, results, and figures
 Source/          submission copy of the runnable source code and tests
-Demo/            3–5 minute demonstration video (to be added)
-Presentation/    public presentation, maximum 15 slides (to be added)
+Demo/            3–5 minute demonstration video
+Presentation/    public presentation, maximum 15 slides
 README.txt       plain-text delivery overview
 README.md        this GitHub project guide
 ```
 
-The root working directories (`report/`, `dataset/`, `rentwise/`, `scripts/`,
-`app/`, `api/`, `web/`, and `tests/`) remain in place so the project runs from
-the repository root. The corresponding delivery folders are copies prepared for
-the final ZIP and should be refreshed after later source or report changes.
+`Source/` is now the canonical code directory, `Documentation/` is the
+canonical report directory, `Data/` is the canonical data directory, and
+`Models/` contains the model outputs.
 
 ## Running the prototype
 
 ```bash
+cd Source
 uv sync                                          # install dependencies
-uv run python scripts/clean_dataset.py           # only if dataset/processed/apartments_clean.csv is missing
+uv run python scripts/clean_dataset.py           # only if Data/processed/apartments_clean.csv is missing
 uv run streamlit run app/streamlit_app.py        # start the user interface
 uv run pytest                                    # run the tests
 ```
@@ -123,7 +103,7 @@ Open a new terminal afterwards so `uv` and `bun` are found.
 **2. Start the app** from the repository root:
 
 ```bash
-cd web && bun start
+cd Source/web && bun start
 ```
 
 **3. Open http://localhost:3000.**
@@ -132,7 +112,7 @@ cd web && bun start
 
 The app opens with a short onboarding: set your wishes (including a location) or explore the market first. **Assess** checks one listing against your wishes and the market: paste an ad or fill in the form, or pick a demo listing (the use cases UC1–UC5 of the report). You can save listings, **Compare** up to four saved or demo listings, and **Market** shows the 2019 asking rents of a city or state.
 
-The API alone: `uv run uvicorn api.main:app --port 8000`, interactive docs at http://localhost:8000/docs. Endpoints: `POST /api/assess`, `POST /api/compare`, `POST /api/parse`, `GET /api/meta`, `GET /api/use-cases`, `GET /api/market`. The API holds no decision logic: every result comes from one call to `assess()`.
+The API alone: from `Source/`, run `uv run uvicorn api.main:app --port 8000`. Interactive docs are at http://localhost:8000/docs. Endpoints: `POST /api/assess`, `POST /api/compare`, `POST /api/parse`, `GET /api/meta`, `GET /api/use-cases`, `GET /api/market`. The API holds no decision logic: every result comes from one call to `assess()`.
 
 Stack: Bun fullstack server (`/api/*` is proxied to Python), React 19, TypeScript, Tailwind CSS v4, shadcn/ui components on Radix, Recharts and Leaflet.
 

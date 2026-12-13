@@ -1,6 +1,6 @@
 """RentWise Streamlit prototype.
 
-Run from the repository root:  uv run streamlit run app/streamlit_app.py
+Run from the `Source/` directory:  uv run streamlit run app/streamlit_app.py
 
 This file only collects inputs and displays results. All decision logic lives
 in the `rentwise` package and is reached through a single call to `assess()`.
@@ -9,7 +9,7 @@ in the `rentwise` package and is reached through a single call to `assess()`.
 import sys
 from pathlib import Path
 
-# Make the `rentwise` package (in the repo root) importable when Streamlit runs this file.
+# Make the `rentwise` package (in Source/) importable when Streamlit runs this file.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import altair as alt  # noqa: E402

@@ -252,25 +252,13 @@ build/
 .DS_Store
 Thumbs.db
 
-# Raw dataset extracted from dataset/raw/apartment.zip (102 MB, over the GitHub file limit)
-dataset/raw/*.csv
-dataset/raw/*.7z
-
 # Local environment
 .venv/
-# Generated / downloaded locally, rebuilt by scripts/clean_dataset.py
-dataset/raw/*.zip
-dataset/processed/*.csv
-
-# The final delivery package includes the dataset copies despite their size.
-!dataset/raw/apartment.zip
-!dataset/raw/apartments_for_rent_classified_100K.csv
-!dataset/processed/apartments_clean.csv
 
 # Web app
-web/node_modules/
-web/server.log
-web/server.pid
+Source/web/node_modules/
+Source/web/server.log
+Source/web/server.pid
 api.log
 api.pid
 .worktrees/

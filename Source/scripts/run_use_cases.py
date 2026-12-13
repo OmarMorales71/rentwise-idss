@@ -4,7 +4,7 @@ Usage (from the repository root):
 
     uv run python scripts/run_use_cases.py
 
-Writes  results/use_cases.md
+Writes  Models/results/use_cases.md
 
 The price assessor is fitted on all prepared listings, exactly as in the
 application, and every step goes through the single entry point assess().

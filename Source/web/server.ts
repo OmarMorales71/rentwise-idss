@@ -15,11 +15,13 @@ const API_URL = process.env.API_URL ?? `http://127.0.0.1:${API_PORT}`;
 const dev = process.env.NODE_ENV !== "production";
 
 // First run: build the cleaned dataset (downloads ~30 MB from UCI once).
-const data = `${import.meta.dir}/../dataset/processed/apartments_clean.csv`;
+const sourceRoot = `${import.meta.dir}/..`;
+const projectRoot = `${sourceRoot}/..`;
+const data = `${projectRoot}/Data/processed/apartments_clean.csv`;
 if (!process.env.API_URL && !(await Bun.file(data).exists())) {
   console.log("\n  First run: downloading and preparing the dataset (about a minute)…\n");
   const r = Bun.spawnSync(["uv", "run", "python", "scripts/clean_dataset.py"],
-    { cwd: `${import.meta.dir}/..`, stdout: "inherit", stderr: "inherit" });
+    { cwd: sourceRoot, stdout: "inherit", stderr: "inherit" });
   if (r.exitCode !== 0) { console.error("Preparing the dataset failed."); process.exit(1); }
 }
 
@@ -27,7 +29,7 @@ let api: Bun.Subprocess | undefined;
 if (!process.env.API_URL) {
   api = Bun.spawn(
     ["uv", "run", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", String(API_PORT)],
-    { cwd: `${import.meta.dir}/..`, stdout: "inherit", stderr: "inherit" },
+    { cwd: sourceRoot, stdout: "inherit", stderr: "inherit" },
   );
   const stop = () => { api?.kill(); process.exit(0); };
   process.on("SIGINT", stop);

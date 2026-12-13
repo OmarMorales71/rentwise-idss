@@ -4,10 +4,10 @@ Usage (from the repository root, after scripts/evaluate_test.py):
 
     uv run python scripts/validate_system.py
 
-Writes  results/system_validation.md
+Writes  Models/results/system_validation.md
 
 No parameter is chosen here: every check uses the values of rentwise/config.py.
-It adds to results/test_evaluation.md the evidence that a single test score
+It adds to Models/results/test_evaluation.md the evidence that a single test score
 cannot give:
 
 1. Uncertainty of the accuracy figures: bootstrap 95% intervals of the error

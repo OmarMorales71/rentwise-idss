@@ -7,7 +7,7 @@ import pandas as pd
 from rentwise import config
 
 # Amenity criteria use exactly the names of the amenity_* columns of
-# dataset/processed/apartments_clean.csv.
+# Data/processed/apartments_clean.csv.
 AMENITY_CRITERIA = [
     "amenity_ac", "amenity_alarm", "amenity_basketball", "amenity_cable_or_satellite",
     "amenity_clubhouse", "amenity_dishwasher", "amenity_doorman", "amenity_elevator",

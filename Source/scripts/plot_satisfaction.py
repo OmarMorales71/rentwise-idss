@@ -4,7 +4,7 @@ Usage (from the repository root):
 
     uv run python scripts/plot_satisfaction.py
 
-Writes  report/figures/satisfaction_functions.pdf
+Writes  Documentation/figures/satisfaction_functions.pdf
 
 The curves are computed with the functions of rentwise/fit.py and the
 parameters of rentwise/config.py, so the figure shows what the system does.
