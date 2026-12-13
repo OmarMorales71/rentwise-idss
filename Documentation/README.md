@@ -2,12 +2,12 @@
 
 This is the documentation area for the final PW3 delivery package.
 
-The editable report source and compiled report currently remain in `report/`:
+It contains a delivery copy of the report and its supporting material:
 
-- `report/main.tex`
-- `report/main.pdf`
-- `report/figures/`
+- `main.tex` — editable report source;
+- `main.pdf` — compiled report;
+- `figures/` — report figures;
+- `time_contributions/` — team time-sheet evidence.
 
-Before submitting the ZIP, copy the final report PDF and any required supporting
-figures into this folder. The `report/` directory remains the canonical working
-copy so that the existing compilation workflow is not disrupted.
+The canonical working copy remains in `report/`; regenerate the PDF there and
+copy the final source and PDF here before submission.

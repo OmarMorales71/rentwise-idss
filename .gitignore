@@ -262,6 +262,11 @@ dataset/raw/*.7z
 dataset/raw/*.zip
 dataset/processed/*.csv
 
+# The final delivery package includes the dataset copies despite their size.
+!dataset/raw/apartment.zip
+!dataset/raw/apartments_for_rent_classified_100K.csv
+!dataset/processed/apartments_clean.csv
+
 # Web app
 web/node_modules/
 web/server.log

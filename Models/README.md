@@ -1,11 +1,12 @@
 # Models
 
-This folder is reserved for readable model artifacts in the final delivery.
+This folder contains readable model artifacts used by the prototype.
 
-The working implementation is in `rentwise/price.py`, `rentwise/fit.py`, and
-`rentwise/rules.py`. Ridge and KNN are fitted at runtime from the prepared
-dataset; configuration values are documented in `rentwise/config.py` and the
-evaluation results are in `results/`.
+- `price.py` — Ridge reference-rent and KNN comparable-rent assessment;
+- `fit.py`, `rules.py`, `assess.py` — weighted fit and recommendation logic;
+- `config.py` — validated thresholds and model parameters;
+- `results/` — evaluation and calibration reports;
+- `figures/` — model-related plots.
 
-Before the final ZIP, add any exported model files, parameter tables, or model
-visualisations required by the course.
+The models are fitted at runtime from the prepared dataset, so no opaque binary
+model file is required. The canonical implementation remains in `rentwise/`.

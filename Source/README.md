@@ -1,14 +1,16 @@
 # Source
 
-This folder is reserved for the source-code copy in the final delivery ZIP.
+This folder is the source-code copy for the final delivery package.
 
-The canonical working source remains in:
+It includes copies of the runnable project components:
 
-- `rentwise/` - IDSS modules;
-- `scripts/` - preprocessing, calibration, evaluation, and use-case scripts;
-- `app/` - Streamlit interface;
-- `tests/` - automated tests.
+- `rentwise/` — IDSS implementation;
+- `scripts/` — preprocessing, calibration, evaluation, and use-case scripts;
+- `app/` — Streamlit interface;
+- `api/` and `web/` — optional web interface;
+- `tests/` — automated tests;
+- `pyproject.toml`, `requirements.txt`, and `uv.lock` — environment metadata.
 
-Do not move these directories into `Source/` during development, because the
-existing imports and run commands depend on their current locations. Copy them
-here only when assembling the final submission package.
+The canonical working source remains in the corresponding root directories so
+that the existing run commands and imports continue to work. This folder is a
+submission copy and should be refreshed when source changes are made.

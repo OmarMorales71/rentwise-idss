@@ -71,6 +71,26 @@ rentwise-idss/
 
 Keep `dataset/raw/` unchanged: do not clean, transform, rename or overwrite the original data. To rebuild the clean data, run `uv run python scripts/clean_dataset.py`.
 
+## Required final-delivery structure
+
+The course submission folders are maintained at the repository root:
+
+```text
+Documentation/   final report source/PDF, figures, and time sheets
+Data/            raw archive/source CSV, processed CSV, and cleaning report
+Models/          model and decision-rule code, results, and figures
+Source/          submission copy of the runnable source code and tests
+Demo/            3–5 minute demonstration video (to be added)
+Presentation/    public presentation, maximum 15 slides (to be added)
+README.txt       plain-text delivery overview
+README.md        this GitHub project guide
+```
+
+The root working directories (`report/`, `dataset/`, `rentwise/`, `scripts/`,
+`app/`, `api/`, `web/`, and `tests/`) remain in place so the project runs from
+the repository root. The corresponding delivery folders are copies prepared for
+the final ZIP and should be refreshed after later source or report changes.
+
 ## Running the prototype
 
 ```bash
